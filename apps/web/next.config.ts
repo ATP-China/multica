@@ -6,6 +6,7 @@ import {
   resolveDevRemoteApiUrl,
   resolveDocsUrl,
   resolveRemoteApiUrl,
+  resolveTranslationServiceUrl,
 } from "./config/runtime-urls";
 import { createMDX } from "fumadocs-mdx/next";
 
@@ -23,6 +24,7 @@ const remoteApiUrl = isDev
 const docsUrl = isDev
   ? resolveDevDocsUrl(process.env)
   : resolveDocsUrl(process.env);
+const translationServiceUrl = resolveTranslationServiceUrl(process.env);
 
 // Parse hostnames from CORS_ALLOWED_ORIGINS so that Next.js dev server
 // allows cross-origin HMR / webpack requests (e.g. from Tailscale IPs).
@@ -78,34 +80,44 @@ const nextConfig: NextConfig = {
             },
           ]
         : [],
-      afterFiles: remoteApiUrl
-        ? [
-            {
-              source: "/v1/:path*",
-              destination: `${remoteApiUrl}/v1/:path*`,
-            },
-            {
-              source: "/api/:path*",
-              destination: `${remoteApiUrl}/api/:path*`,
-            },
-            {
-              source: "/ws",
-              destination: `${remoteApiUrl}/ws`,
-            },
-            {
-              source: "/collab",
-              destination: `${remoteApiUrl}/collab`,
-            },
-            {
-              source: "/health",
-              destination: `${remoteApiUrl}/health`,
-            },
-            {
-              source: "/auth/:path*",
-              destination: `${remoteApiUrl}/auth/:path*`,
-            },
-          ]
-        : [],
+      afterFiles: [
+        ...(translationServiceUrl
+          ? [
+              {
+                source: "/api/atp-translate/:path*",
+                destination: `${translationServiceUrl}/:path*`,
+              },
+            ]
+          : []),
+        ...(remoteApiUrl
+          ? [
+              {
+                source: "/v1/:path*",
+                destination: `${remoteApiUrl}/v1/:path*`,
+              },
+              {
+                source: "/api/:path*",
+                destination: `${remoteApiUrl}/api/:path*`,
+              },
+              {
+                source: "/ws",
+                destination: `${remoteApiUrl}/ws`,
+              },
+              {
+                source: "/collab",
+                destination: `${remoteApiUrl}/collab`,
+              },
+              {
+                source: "/health",
+                destination: `${remoteApiUrl}/health`,
+              },
+              {
+                source: "/auth/:path*",
+                destination: `${remoteApiUrl}/auth/:path*`,
+              },
+            ]
+          : []),
+      ],
       fallback: [],
     };
   },

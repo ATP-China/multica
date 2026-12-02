@@ -67,6 +67,10 @@ export function resolveDocsUrl(env: RuntimeEnv): string | undefined {
   return cleanHttpUrl(env.DOCS_URL);
 }
 
+export function resolveTranslationServiceUrl(env: RuntimeEnv): string | undefined {
+  return cleanHttpUrl(env.TRANSLATION_SERVICE_URL);
+}
+
 // Dev-only fallbacks: `next dev` runs on a developer machine, where the
 // conventional localhost backend/docs ports are safe to assume when nothing
 // is configured. Builds and the runtime proxy keep the strict resolvers so a
@@ -117,6 +121,11 @@ export function runtimeRewriteDestination(
   }
   if (pathname.startsWith("/docs/")) {
     return docsUrl ? appendPath(docsUrl, pathname) : undefined;
+  }
+
+  const translationServiceUrl = resolveTranslationServiceUrl(env);
+  if (translationServiceUrl && pathname.startsWith("/api/atp-translate/")) {
+    return appendPath(translationServiceUrl, pathname.slice("/api/atp-translate".length));
   }
 
   const remoteApiUrl = resolveRemoteApiUrl(env);

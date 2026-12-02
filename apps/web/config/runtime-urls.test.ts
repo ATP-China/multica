@@ -319,6 +319,20 @@ describe("runtimeRewriteDestination", () => {
       }),
     ).toBe("http://backend:8080/collab");
   });
+
+  it("rewrites /api/atp-translate/* to TRANSLATION_SERVICE_URL when configured", () => {
+    expect(
+      runtimeRewriteDestination("/api/atp-translate/v1/translations/batch", {
+        REMOTE_API_URL: "http://backend:8080",
+        TRANSLATION_SERVICE_URL: "http://127.0.0.1:3100/",
+      }),
+    ).toBe("http://127.0.0.1:3100/v1/translations/batch");
+    expect(
+      runtimeRewriteDestination("/api/atp-translate/v1/translations/batch", {
+        REMOTE_API_URL: "http://backend:8080",
+      }),
+    ).toBe("http://backend:8080/api/atp-translate/v1/translations/batch");
+  });
 });
 
 describe("dev-only fallbacks", () => {
