@@ -1,5 +1,6 @@
 "use client";
 
+import { TranslatedText } from "../../common/translated-text";
 import { useQuery } from "@tanstack/react-query";
 import { projectListOptions, projectDetailOptions } from "@multica/core/projects/queries";
 import { useWorkspaceId } from "@multica/core/hooks";
@@ -55,7 +56,7 @@ export function ProjectChip({
       <span className={cls}>
         <ProjectIcon size="md" />
         <span className="min-w-0 truncate text-muted-foreground">
-          {fallbackLabel ?? t(($) => $.chip.fallback_label)}
+          {fallbackLabel === undefined ? t(($) => $.chip.fallback_label) : <TranslatedText text={fallbackLabel} />}
         </span>
       </span>
     );
@@ -64,7 +65,7 @@ export function ProjectChip({
   return (
     <span className={cls}>
       <ProjectIcon project={project} size="md" />
-      <span className="min-w-0 truncate text-foreground">{project.title}</span>
+      <span className="min-w-0 truncate text-foreground"><TranslatedText text={project.title} /></span>
     </span>
   );
 }

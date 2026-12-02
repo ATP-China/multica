@@ -1,5 +1,6 @@
 "use client";
 
+import { TranslatedText } from "../../common/translated-text";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import type { IssueStatusCatalog } from "@multica/core/issue-statuses";
 import { isBuiltInIssueStatus } from "@multica/core/issue-statuses";
@@ -58,7 +59,7 @@ export function CustomStatusChip({
         icon={entry.icon}
         className="size-3"
       />
-      <span className="truncate">{entry.name}</span>
+      <span className="truncate"><TranslatedText text={entry.name} /></span>
     </span>
   );
 }

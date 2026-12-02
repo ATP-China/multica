@@ -1,5 +1,6 @@
 "use client";
 
+import { TranslatedText } from "../../common/translated-text";
 import { useCallback, useMemo, useState } from "react";
 import {
   Archive,
@@ -608,7 +609,7 @@ export function ProjectsPage() {
         cell: (project) => (
           <CollectionNameCell
             icon={<ProjectIcon project={project} size="sm" />}
-            title={project.title}
+            title={<TranslatedText text={project.title} />}
             titleTooltip={project.title}
             muted={isProjectArchived(project)}
           />

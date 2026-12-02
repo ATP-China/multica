@@ -16,8 +16,7 @@ import { useT } from "../../i18n";
  * those built-in names are seeded in English by the server. Rendering them
  * verbatim would turn "进行中" into "In Progress" for every non-English
  * workspace, so built-ins always resolve through i18n and only custom statuses
- * — whose names the workspace authored and which are not translatable — use
- * the catalog's `name`.
+ * use the workspace-authored `name` from the catalog.
  *
  * A key the catalog has never heard of (created seconds ago elsewhere, or a
  * fetch still in flight) falls back to the raw key rather than rendering blank.
@@ -40,4 +39,8 @@ export function useStatusLabel(wsId: string) {
     },
     [t, entryOf],
   );
+}
+
+export function isDynamicStatusLabel(statusKey: string): boolean {
+  return !isBuiltInIssueStatus(statusKey) && !isIssueStatusCategory(statusKey);
 }

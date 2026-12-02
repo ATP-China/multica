@@ -1,5 +1,6 @@
 "use client";
 
+import { TranslatedText } from "../../common/translated-text";
 import { issueStatusCategory } from "@multica/core/issues";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { useStatusLabel } from "./../utils/status-label";
@@ -261,7 +262,7 @@ function IssueHoverCardDetails({ issue }: { issue: Issue }) {
       {/* The full title is the point of the card, so it never truncates — but
           an unbroken token (a pasted URL) would blow past the card width
           without a break opportunity. */}
-      <p className="text-body font-medium text-foreground break-words">{issue.title}</p>
+      <p className="text-body font-medium text-foreground break-words"><TranslatedText text={issue.title} /></p>
 
       {preview && <p className="text-caption text-muted-foreground line-clamp-2">{preview}</p>}
 
@@ -297,14 +298,14 @@ function IssueHoverCardDetails({ issue }: { issue: Issue }) {
 
         {project && (
           <PropertyRow icon={Box} label={t(($) => $.detail.prop_project)}>
-            <span className="min-w-0 truncate">{project.title}</span>
+            <span className="min-w-0 truncate"><TranslatedText text={project.title} /></span>
           </PropertyRow>
         )}
 
         {parent && (
           <PropertyRow icon={CornerLeftUp} label={t(($) => $.detail.section_parent_issue)}>
             <span className="shrink-0 font-medium text-muted-foreground">{parent.identifier}</span>
-            <span className="min-w-0 truncate">{parent.title}</span>
+            <span className="min-w-0 truncate"><TranslatedText text={parent.title} /></span>
           </PropertyRow>
         )}
 

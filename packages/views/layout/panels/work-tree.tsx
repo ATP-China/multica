@@ -728,6 +728,7 @@ function ProjectTreeItem({
         {...listeners}
         href={p.projectDetail(project.id)}
         label={project.title}
+        translateLabel
         icon={
           project.icon && !minimalIcon ? (
             <ProjectIcon project={project} size="md" />

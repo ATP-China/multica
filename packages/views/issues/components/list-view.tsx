@@ -1,5 +1,6 @@
 "use client";
 
+import { TranslatedText } from "../../common/translated-text";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { useWorkspaceId } from "@multica/core/hooks";
 
@@ -453,7 +454,7 @@ function ListViewImpl({
         {activeIssue ? (
           <div className={`max-w-2xl rounded-md border border-border bg-card px-4 py-2 ${ISSUE_DRAG_OVERLAY_CLASS}`}>
             <span className="text-caption text-muted-foreground mr-2">{activeIssue.identifier}</span>
-            <span className="text-body">{activeIssue.title}</span>
+            <span className="text-body"><TranslatedText text={activeIssue.title} /></span>
           </div>
         ) : null}
       </DragOverlay>

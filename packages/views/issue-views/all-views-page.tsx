@@ -1,5 +1,6 @@
 "use client";
 
+import { TranslatedText } from "../common/translated-text";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -150,7 +151,7 @@ export function AllViewsPage() {
               <Layers className="size-4 shrink-0 text-muted-foreground" />
             )
           }
-          title={rowName(row)}
+          title={<TranslatedText text={rowName(row)} enabled={row.kind === "view"} />}
         />
       ),
     },

@@ -1,5 +1,6 @@
 "use client";
 
+import { TranslatedText } from "../../common/translated-text";
 import { memo, type Ref } from "react";
 import { useSortable, defaultAnimateLayoutChanges } from "@dnd-kit/sortable";
 import type { AnimateLayoutChanges } from "@dnd-kit/sortable";
@@ -159,7 +160,7 @@ function ListRowContent({
           <IssueAgentActivityIndicator issueId={issue.id} />
 
           <span className="flex min-w-0 flex-1 items-center gap-1.5">
-            <span className="truncate">{issue.title}</span>
+            <span className="truncate"><TranslatedText text={issue.title} /></span>
             {/* Keep custom names visible when this row appears outside a status section. */}
             <CustomStatusChip status={issue.status} className="shrink-0" />
             <IssueBlockedMarker issue={issue} />
@@ -210,7 +211,7 @@ function ListRowContent({
           {showProject && (
             <span className="inline-flex shrink-0 items-center gap-1 text-caption text-muted-foreground max-w-[140px]">
               <ProjectIcon project={project} size="sm" />
-              <span className="truncate">{project!.title}</span>
+              <span className="truncate"><TranslatedText text={project!.title} /></span>
             </span>
           )}
           {showStartDate && (

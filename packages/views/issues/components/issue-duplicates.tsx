@@ -1,5 +1,6 @@
 "use client";
 
+import { TranslatedText } from "../../common/translated-text";
 import { IssueSidebarCollapsible, IssueSidebarSectionHeader } from "./issue-sidebar-section";
 
 import { useState } from "react";
@@ -68,7 +69,7 @@ export function IssueDuplicateBanner({
         />
         <span className="shrink-0 text-muted-foreground">{original.identifier}</span>{" "}
         <span className="truncate font-medium underline-offset-4 group-hover:underline">
-          {original.title}
+          <TranslatedText text={original.title} />
         </span>
         <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
       </AppLink>
@@ -117,7 +118,7 @@ export function IssueDuplicatesSection({ issueId }: { issueId: string }) {
                 profileLink={false}
               />
               <span className="text-muted-foreground shrink-0">{duplicate.identifier}</span>
-              <span className="truncate group-hover:text-foreground">{duplicate.title}</span>
+              <span className="truncate group-hover:text-foreground"><TranslatedText text={duplicate.title} /></span>
             </AppLink>
           ))}
         </div>

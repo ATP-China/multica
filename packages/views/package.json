@@ -18,6 +18,7 @@
     "./common/menu-primitives": "./common/menu-primitives.ts",
     "./common/motion-provider": "./common/motion-provider.tsx",
     "./common/shortcut-keycaps": "./common/shortcut-keycaps.tsx",
+    "./common/translated-text": "./common/translated-text.tsx",
     "./editor": "./editor/index.ts",
     "./editor/schema": "./editor/schema/index.ts",
     "./editor/schema/codec": "./editor/schema/codec.ts",

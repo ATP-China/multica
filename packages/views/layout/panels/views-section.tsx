@@ -501,6 +501,7 @@ function SavedViewRow({
         {...drag.listeners}
         href={target.href}
         label={view.name}
+        translateLabel
         icon={<Layers className="size-4 shrink-0" />}
         active={active}
         expanded={expanded}

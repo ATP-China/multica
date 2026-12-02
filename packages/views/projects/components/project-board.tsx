@@ -1,5 +1,6 @@
 "use client";
 
+import { TranslatedText } from "../../common/translated-text";
 import { useState, type ReactNode } from "react";
 import {
   DndContext,
@@ -238,7 +239,7 @@ function ProjectBoardCardContent({
     <div className="flex flex-col gap-2 rounded-board-card border-[0.5px] border-board-card-border bg-board-card px-[var(--board-card-padding-x,0.625rem)] py-[var(--board-card-padding-y,var(--space-sm,0.75rem))] shadow-[var(--board-card-shadow,var(--surface-shadow))] transition-colors group-hover/card:border-foreground/15 group-hover/card:bg-board-card-hover">
       <div className="flex min-w-0 items-center gap-2 pr-6">
         <ProjectIcon project={project} size="sm" />
-        <span className="min-w-0 flex-1 truncate text-body font-medium">{project.title}</span>
+        <span className="min-w-0 flex-1 truncate text-body font-medium"><TranslatedText text={project.title} /></span>
       </div>
       {progress.scope > 0 ? (
         <div className="h-1 overflow-hidden rounded-full bg-muted">

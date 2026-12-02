@@ -58,6 +58,32 @@ describe("translation eligibility", () => {
     expect(needsTranslation(content, target, "plain")).toBe(expected);
   });
 
+  it.each([
+    "方案评审",
+    "开发中",
+    "研发交付",
+    "未命名视图",
+    "研发测试 WIP",
+    "o2o-menu日志级别调整",
+    "BOH 自制品查询列表的 OperateTime 按门店时区展示",
+  ])("keeps short Chinese names eligible in foreign target languages: %j", (content) => {
+    expect(needsTranslation(content, "en", "plain")).toBe(true);
+    expect(needsTranslation(content, "tr", "plain")).toBe(true);
+    expect(needsTranslation(content, "zh-Hans", "plain")).toBe(false);
+  });
+
+  it.each<[string, TranslationLanguage, boolean]>([
+    ["code review", "en", false],
+    ["code review", "zh-Hans", true],
+    ["code review", "tr", true],
+    ["Onay Bekliyor", "tr", false],
+    ["Onay Bekliyor", "en", true],
+    ["Onay Bekliyor", "zh-Hans", true],
+    ["方案评审 / yeni", "tr", true],
+  ])("detects the target language on short labels %j for %s", (content, target, expected) => {
+    expect(needsTranslation(content, target, "plain")).toBe(expected);
+  });
+
   it("uses Simplified Chinese for both Chinese UI locales and English otherwise", () => {
     expect(defaultTranslationLanguage("zh-Hans")).toBe("zh-Hans");
     expect(defaultTranslationLanguage("zh-Hant")).toBe("zh-Hans");

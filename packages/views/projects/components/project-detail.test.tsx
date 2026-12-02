@@ -6,6 +6,9 @@ import { setApiInstance } from "@multica/core/api";
 import type { ApiClient } from "@multica/core/api/client";
 import { projectKeys } from "@multica/core/projects/queries";
 import { useModalStore } from "@multica/core/modals";
+import { WorkspaceSlugProvider } from "@multica/core/paths";
+import { setCurrentWorkspace } from "@multica/core/platform";
+import { useTranslationStore } from "@multica/core/translation";
 import userEvent from "@testing-library/user-event";
 import type { Project } from "@multica/core/types";
 import { renderWithI18n } from "../../test/i18n";
@@ -22,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   copyTextAndHtml: vi.fn(),
   deleteProject: vi.fn(),
   getProject: vi.fn(),
+  updateProject: vi.fn(),
   getProjectMembers: vi.fn(),
   getProjectSubscription: vi.fn(),
   setProjectSubscription: vi.fn(),
@@ -73,7 +77,8 @@ vi.mock("@multica/core/chat", () => ({
   ) => selector({ recordVisit: mocks.recordVisit }),
 }));
 
-vi.mock("@multica/core/paths", () => ({
+vi.mock("@multica/core/paths", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@multica/core/paths")>()),
   useWorkspacePaths: () => ({
     projects: () => "/test-workspace/projects",
   }),
@@ -156,10 +161,8 @@ vi.mock("@multica/ui/components/ui/sheet", () => ({
   ),
 }));
 
-vi.mock("../../editor", () => ({
-  TitleEditor: ({ defaultValue }: { defaultValue: string }) => (
-    <div>{defaultValue}</div>
-  ),
+vi.mock("../../editor", async () => ({
+  TitleEditor: (await import("../../editor/title-editor")).TitleEditor,
   ContentEditor: ({ flushPendingOnUnmount }: { flushPendingOnUnmount?: boolean }) => (
     <div
       data-testid="project-description"
@@ -296,9 +299,11 @@ function renderProjectDetail(search = "") {
 
   return renderWithI18n(
     <QueryClientProvider client={qc}>
-      <NavigationProvider value={adapter}>
-        <ProjectDetail projectId={PROJECT.id} />
-      </NavigationProvider>
+      <WorkspaceSlugProvider slug="test-workspace">
+        <NavigationProvider value={adapter}>
+          <ProjectDetail projectId={PROJECT.id} />
+        </NavigationProvider>
+      </WorkspaceSlugProvider>
     </QueryClientProvider>,
   );
 }
@@ -316,12 +321,16 @@ beforeEach(() => {
   mocks.copyTextAndHtml.mockReset().mockResolvedValue(true);
   mocks.deleteProject.mockReset().mockReturnValue(pending.promise);
   mocks.getProject.mockReset().mockResolvedValue(PROJECT);
+  mocks.updateProject.mockReset().mockResolvedValue(PROJECT);
   mocks.getProjectMembers.mockReset().mockResolvedValue({ members: [], manager_id: null });
   mocks.getProjectSubscription.mockReset().mockResolvedValue(false);
   mocks.setProjectSubscription.mockReset().mockImplementation(async (_id: string, subscribed: boolean) => subscribed);
   setApiInstance({
     deleteProject: mocks.deleteProject,
     getProject: mocks.getProject,
+    updateProject: mocks.updateProject,
+    getBaseUrl: () => "https://multica.test",
+    getToken: () => null,
     getProjectMembers: mocks.getProjectMembers,
     getProjectSubscription: mocks.getProjectSubscription,
     setProjectSubscription: mocks.setProjectSubscription,
@@ -336,6 +345,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  setCurrentWorkspace(null, null);
+  vi.unstubAllGlobals();
   onlineManager.setOnline(true);
   qc.clear();
   useModalStore.getState().close();
@@ -349,6 +360,37 @@ describe("ProjectDetail tabs", () => {
     expect(screen.queryByTestId("issue-view-header")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Description" })).toBeInTheDocument();
     expect(within(screen.getByRole("complementary")).queryByText("Description")).not.toBeInTheDocument();
+  });
+
+  it("displays the translated overview title and edits only the original title", async () => {
+    const title = "研发交付项目";
+    const translation = "Engineering delivery project";
+    qc.setQueryData(projectKeys.detail("workspace-1", PROJECT.id), { ...PROJECT, title });
+    setCurrentWorkspace("test-workspace", "workspace-1");
+    useTranslationStore.getState().setMode("auto");
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (_url, init) => {
+      const { items }: { items: { id: string }[] } = JSON.parse(String(init?.body));
+      return Response.json({ items: items.map(({ id }) => ({
+        id, status: "ok", translation, sourceLanguage: "zh-Hans", cached: false,
+      })) });
+    }));
+    const user = userEvent.setup();
+    renderProjectDetail();
+
+    const overviewTitle = await screen.findByRole("button", { name: translation });
+    await user.click(overviewTitle);
+    const editor = await screen.findByRole("textbox");
+    expect(editor).toHaveTextContent(title);
+    await waitFor(() => expect(editor).toHaveFocus());
+    await user.keyboard("{Escape}");
+    expect(mocks.updateProject).not.toHaveBeenCalled();
+
+    await user.click(await screen.findByRole("button", { name: translation }));
+    const reopenedEditor = await screen.findByRole("textbox");
+    await waitFor(() => expect(reopenedEditor).toHaveFocus());
+    await user.clear(reopenedEditor);
+    await user.type(reopenedEditor, "New project title{Enter}");
+    await waitFor(() => expect(mocks.updateProject).toHaveBeenCalledWith(PROJECT.id, { title: "New project title" }));
   });
 
   it("saves a pending description edit when the tab or page closes", () => {

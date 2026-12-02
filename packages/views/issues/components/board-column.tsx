@@ -1,5 +1,6 @@
 "use client";
 
+import { TranslatedText } from "../../common/translated-text";
 import { memo, useCallback, useMemo, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Virtuoso } from "react-virtuoso";
@@ -489,7 +490,7 @@ function BoardGroupHeading({
         />
         <TruncatedTooltip content={group.title}>
           <span className="truncate text-body font-medium">
-            {group.title}
+            <TranslatedText text={group.title} enabled={group.propertyOptionId != null} />
           </span>
         </TruncatedTooltip>
         <span className="shrink-0 rounded-full bg-background px-1.5 py-0.5 text-micro font-medium tabular-nums text-muted-foreground">
@@ -511,7 +512,7 @@ function BoardGroupHeading({
         )}
         <TruncatedTooltip content={group.title}>
           <span className="truncate text-body font-medium">
-            {group.title}
+            <TranslatedText text={group.title} enabled={!!group.project} />
           </span>
         </TruncatedTooltip>
         <span className="shrink-0 rounded-full bg-background px-1.5 py-0.5 text-micro font-medium tabular-nums text-muted-foreground">

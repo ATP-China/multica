@@ -44,7 +44,10 @@ vi.mock("./handoff-form", () => ({ WorkflowHandoffForm: () => null }));
 vi.mock("./step-handler", () => ({ useStepHandlerLabel: () => () => null, stepHandlerActor: () => null }));
 vi.mock("../common/actor-avatar", () => ({ ActorAvatar: () => null }));
 vi.mock("../issues/components/status-icon", () => ({ StatusIcon: () => null }));
-vi.mock("../issues/utils/status-label", () => ({ useStatusLabel: () => (key: string) => key }));
+vi.mock("../issues/utils/status-label", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../issues/utils/status-label")>()),
+  useStatusLabel: () => (key: string) => key,
+}));
 
 const project = { id: "project-1", title: "Launch", workflow_id: "wf-release" } as Project;
 

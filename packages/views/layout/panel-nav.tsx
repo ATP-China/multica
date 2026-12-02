@@ -328,6 +328,7 @@ export function PanelCount({ value, className }: { value: number; className?: st
 interface PanelLinkProps {
   href: string;
   label: string;
+  labelContent?: React.ReactNode;
   active: boolean;
   /** Leading visual; icons are sized by the row. */
   icon?: React.ReactNode;
@@ -347,6 +348,7 @@ interface PanelLinkProps {
 export function PanelLink({
   href,
   label,
+  labelContent = label,
   active,
   icon,
   description,
@@ -375,13 +377,13 @@ export function PanelLink({
         {icon}
         {description ? (
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate">{label}</span>
+            <span className="truncate">{labelContent}</span>
             <span className="truncate text-caption font-normal text-muted-foreground">
               {description}
             </span>
           </span>
         ) : (
-          <span className="min-w-0 flex-1 truncate">{label}</span>
+          <span className="min-w-0 flex-1 truncate">{labelContent}</span>
         )}
         {trailing}
       </AppLink>

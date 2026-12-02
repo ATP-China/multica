@@ -1,5 +1,6 @@
 "use client";
 
+import { TranslatedText } from "../../common/translated-text";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Bot, ChevronDown } from "@multica/ui/icons";
 import { Button } from "@multica/ui/components/ui/button";
@@ -17,7 +18,7 @@ import type { Project, UpdateProjectRequest } from "@multica/core/types";
 import type { ProjectTab } from "@multica/core/projects/tab-store";
 import { PageHeader } from "../../layout/page-header";
 import { OBJECT_PAGE_BODY, ObjectSection } from "../../layout/object-page";
-import { TitleEditor, ContentEditor, ReadonlyContent } from "../../editor";
+import { TitleEditor, ContentEditor, ReadonlyContent, type TitleEditorRef } from "../../editor";
 import { useT } from "../../i18n";
 import { ProjectIcon } from "./project-icon";
 import { ProjectResourcesSection } from "./project-resources-section";
@@ -109,7 +110,7 @@ export function ProjectOverviewHeader({
               }
             >
               <ProjectIcon project={project} size="sm" />
-              <span className="min-w-0 truncate">{project.title}</span>
+              <span className="min-w-0 truncate"><TranslatedText text={project.title} /></span>
               <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
             </DropdownMenuTrigger>
           </h1>
@@ -150,7 +151,7 @@ export function ProjectOverviewBody({
             <div className="flex size-12 shrink-0 items-center justify-center rounded-xl border bg-muted/50 text-2xl">
               {project.icon || "📁"}
             </div>
-            <h2 className="min-w-0 flex-1 text-title font-semibold">{project.title}</h2>
+            <h2 className="min-w-0 flex-1 text-title font-semibold"><TranslatedText text={project.title} /></h2>
           </div>
 
           {project.description?.trim() && (
@@ -192,16 +193,7 @@ export function ProjectOverviewBody({
               />
             </PopoverContent>
           </Popover>
-          <TitleEditor
-            key={`title-${project.id}`}
-            defaultValue={project.title}
-            placeholder={t(($) => $.detail.title_placeholder)}
-            className="min-w-0 flex-1 text-title font-semibold"
-            onBlur={(value) => {
-              const trimmed = value.trim();
-              if (trimmed && trimmed !== project.title) onUpdate({ title: trimmed });
-            }}
-          />
+          <ProjectOverviewTitle key={project.id} title={project.title} onUpdate={onUpdate} />
         </div>
 
         <ObjectSection
@@ -230,6 +222,42 @@ export function ProjectOverviewBody({
 
         <ProjectResourcesSection projectId={project.id} />
       </div>
+    </div>
+  );
+}
+
+function ProjectOverviewTitle({ title, onUpdate }: { title: string; onUpdate: (data: UpdateProjectRequest) => void }) {
+  const { t } = useT("projects");
+  const [editing, setEditing] = useState(false);
+  const editor = useRef<TitleEditorRef>(null);
+  const titleClass = "text-title font-semibold";
+
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        className={cn("min-w-0 flex-1 cursor-text text-left", titleClass)}
+        onClick={() => setEditing(true)}
+      >
+        <TranslatedText text={title} />
+      </button>
+    );
+  }
+
+  return (
+    <div className="min-w-0 flex-1">
+      <TitleEditor
+        ref={editor}
+        defaultValue={title}
+        placeholder={t(($) => $.detail.title_placeholder)}
+        className={titleClass}
+        onReady={() => editor.current?.focus()}
+        onBlur={(value) => {
+          const trimmed = value.trim();
+          if (trimmed && trimmed !== title) onUpdate({ title: trimmed });
+          setEditing(false);
+        }}
+      />
     </div>
   );
 }

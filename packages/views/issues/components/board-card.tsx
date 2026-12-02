@@ -1,5 +1,6 @@
 "use client";
 
+import { TranslatedText } from "../../common/translated-text";
 import { useCallback, memo } from "react";
 import { AppLink } from "../../navigation";
 import { useSortable, defaultAnimateLayoutChanges } from "@dnd-kit/sortable";
@@ -222,7 +223,7 @@ export const BoardCardContent = memo(function BoardCardContent({
 
       {/* Row 2: Title */}
       <p className="mt-1 text-body font-medium leading-snug cjk:leading-normal line-clamp-2">
-        {issue.title}
+        <TranslatedText text={issue.title} />
       </p>
 
       {showDescription && (() => {
@@ -244,7 +245,7 @@ export const BoardCardContent = memo(function BoardCardContent({
           {showProject && (
             <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 px-1.5 py-0.5 text-micro text-muted-foreground max-w-[160px]">
               <ProjectIcon project={project} size="sm" />
-              <span className="truncate">{project!.title}</span>
+              <span className="truncate"><TranslatedText text={project!.title} /></span>
             </span>
           )}
           {showLabels && labels.slice(0, 2).map((label) => (
