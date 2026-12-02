@@ -119,9 +119,9 @@ describe("batch translation client", () => {
   });
 
   it.each([
-    { lengths: [30_000, 30_000, 5], batchLengths: [[30_000, 30_000], [5]] },
-    { lengths: [30_000, 25_000, 10_000, 5], batchLengths: [[30_000, 25_000], [10_000, 5]] },
-  ])("splits by character budget and sends both batches concurrently ($lengths)", async ({ lengths, batchLengths }) => {
+    { lengths: [30_000, 30_000, 5], batchLengths: [[5], [30_000, 30_000]] },
+    { lengths: [30_000, 25_000, 10_000, 5], batchLengths: [[5], [30_000, 25_000], [10_000]] },
+  ])("splits short/long lanes and character budgets concurrently ($lengths)", async ({ lengths, batchLengths }) => {
     let respond: () => void = () => {};
     fetchMock.mockImplementationOnce((_url, init) => new Promise((resolve) => {
       respond = () => resolve(translatedResponse(init));

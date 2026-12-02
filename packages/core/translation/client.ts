@@ -7,7 +7,9 @@ const BATCH_WINDOW_MS = 40;
 const MAX_BATCH_SIZE = 50;
 const MAX_ITEM_CHARS = 30_000;
 const MAX_BATCH_CHARS = 60_000;
+const LONG_ITEM_CHARS = 1_000;
 const TIMEOUT_MS = 30_000;
+const LONG_TIMEOUT_MS = 60_000;
 const ERROR_RESULT = { status: "error" } as const;
 
 interface TranslationInput {
@@ -42,6 +44,7 @@ export function clearTranslationSession() {
 async function sendBatch(
   scope: Pick<TranslationInput, "wsId" | "targetLanguage"> & { token: string | null; signal: AbortSignal },
   jobs: Job[],
+  timeoutMs = TIMEOUT_MS,
 ) {
   const { wsId, targetLanguage, token, signal } = scope;
   let results: ReturnType<typeof parseTranslationItems> | undefined;
@@ -58,7 +61,7 @@ async function sendBatch(
         headers,
         ...(token ? {} : { credentials: "include" }),
         body: JSON.stringify(body),
-        signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
       });
       if (response.ok) results = parseTranslationItems(await response.json());
     }
@@ -110,19 +113,27 @@ export function translateContent({ wsId, targetLanguage, content, format = "mark
     if (pending.length === 0) {
       setTimeout(() => {
         const scope = { wsId, targetLanguage, token, signal };
-        let jobs: Job[] = [];
-        let chars = 0;
-        for (const job of pending.splice(0)) {
-          const length = job.item.content.length;
-          if (jobs.length === MAX_BATCH_SIZE || chars + length > MAX_BATCH_CHARS) {
-            void sendBatch(scope, jobs);
-            jobs = [];
-            chars = 0;
+        const flushed = pending.splice(0);
+        // Isolate long replies from short titles/comments so one slow report cannot delay or abort the whole screen.
+        const lanes: Array<{ list: Job[]; timeoutMs: number }> = [
+          { list: flushed.filter(({ item }) => item.content.length <= LONG_ITEM_CHARS), timeoutMs: TIMEOUT_MS },
+          { list: flushed.filter(({ item }) => item.content.length > LONG_ITEM_CHARS), timeoutMs: LONG_TIMEOUT_MS },
+        ];
+        for (const { list, timeoutMs } of lanes) {
+          let jobs: Job[] = [];
+          let chars = 0;
+          for (const job of list) {
+            const length = job.item.content.length;
+            if (jobs.length === MAX_BATCH_SIZE || chars + length > MAX_BATCH_CHARS) {
+              void sendBatch(scope, jobs, timeoutMs);
+              jobs = [];
+              chars = 0;
+            }
+            jobs.push(job);
+            chars += length;
           }
-          jobs.push(job);
-          chars += length;
+          if (jobs.length) void sendBatch(scope, jobs, timeoutMs);
         }
-        if (jobs.length) void sendBatch(scope, jobs);
       }, BATCH_WINDOW_MS);
     }
     pending.push({ item, cacheKey, resolve });
