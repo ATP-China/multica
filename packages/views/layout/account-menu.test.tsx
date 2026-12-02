@@ -2,10 +2,14 @@ import type { ReactNode } from "react";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_APPEARANCE, useAppearanceStore, useInstalledThemesStore } from "@multica/core/appearance";
+import { useTranslationStore } from "@multica/core/translation";
 import { renderWithI18n } from "../test/i18n";
 import { AccountMenu } from "./account-menu";
 
-const theme = vi.hoisted(() => ({ current: "light", setTheme: vi.fn() }));
+const { theme, changeLanguage } = vi.hoisted(() => ({
+  theme: { current: "light", setTheme: vi.fn() },
+  changeLanguage: vi.fn(),
+}));
 
 vi.mock("@multica/ui/components/common/theme-provider", () => ({
   useTheme: () => ({
@@ -42,7 +46,7 @@ vi.mock("../common/use-language-switch", () => ({
   useLanguageSwitch: () => ({
     currentLocale: "en",
     options: [{ value: "en", label: "English" }],
-    changeLanguage: vi.fn(),
+    changeLanguage,
   }),
 }));
 
@@ -56,10 +60,13 @@ beforeEach(() => {
   theme.current = "light";
   useAppearanceStore.setState(DEFAULT_APPEARANCE);
   useInstalledThemesStore.setState({ themes: [], folders: {}, fromStore: {} });
+  useTranslationStore.setState({ mode: "manual", targetLanguage: null });
 });
 
 afterEach(() => {
   theme.setTheme.mockReset();
+  changeLanguage.mockReset();
+  useTranslationStore.setState({ mode: "manual", targetLanguage: null });
 });
 
 describe("AccountMenu theme submenu", () => {
@@ -117,5 +124,40 @@ describe("AccountMenu theme submenu", () => {
       "href",
       "/acme/settings?tab=appearance",
     );
+  });
+});
+
+describe("AccountMenu content translation submenu", () => {
+  function openTranslationMenu() {
+    renderWithI18n(<AccountMenu />);
+    fireEvent.click(screen.getByRole("button", { name: "Account" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Content translation/ }));
+  }
+
+  it("selects each target language without switching the app language", async () => {
+    openTranslationMenu();
+    const english = await screen.findByRole("menuitemradio", { name: "English" });
+    expect(english).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(english);
+    expect(useTranslationStore.getState().targetLanguage).toBe("en");
+
+    for (const [name, language] of [["Türkçe", "tr"], ["简体中文", "zh-Hans"], ["English", "en"]]) {
+      const option = screen.getByRole("menuitemradio", { name });
+      fireEvent.click(option);
+      expect(option).toHaveAttribute("aria-checked", "true");
+      expect(useTranslationStore.getState().targetLanguage).toBe(language);
+    }
+    expect(changeLanguage).not.toHaveBeenCalled();
+  });
+
+  it("defaults to click-to-translate and switches between all three modes", async () => {
+    openTranslationMenu();
+    expect(await screen.findByRole("menuitemradio", { name: "Translate on click" })).toHaveAttribute("aria-checked", "true");
+    for (const [name, mode] of [["Auto-translate foreign text", "auto"], ["Off", "off"], ["Translate on click", "manual"]]) {
+      const option = screen.getByRole("menuitemradio", { name });
+      fireEvent.click(option);
+      expect(option).toHaveAttribute("aria-checked", "true");
+      expect(useTranslationStore.getState().mode).toBe(mode);
+    }
   });
 });

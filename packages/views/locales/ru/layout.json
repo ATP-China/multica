@@ -221,6 +221,20 @@
     "mode": "Режим",
     "appearance_settings": "Настройки внешнего вида",
     "language": "Язык",
+    "content_translation": {
+      "label": "Перевод контента",
+      "target_language": "Язык перевода",
+      "languages": {
+        "zh-Hans": "简体中文",
+        "en": "English",
+        "tr": "Türkçe"
+      },
+      "modes": {
+        "manual": "Переводить по нажатию",
+        "auto": "Автоперевод с других языков",
+        "off": "Выкл."
+      }
+    },
     "shortcuts": "Сочетания клавиш"
   },
   "collection": {

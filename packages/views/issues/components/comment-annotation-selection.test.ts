@@ -65,6 +65,26 @@ describe("comment annotation selection", () => {
     expect(captureCommentSelection(card, select(nested, 0, nested, 6))).toBeNull();
   });
 
+  it("disables capture and reanchoring while a comment displays translated content", () => {
+    const { card, root } = fixture();
+    const body = document.createElement("div");
+    body.append(...root.childNodes);
+    root.append(body);
+    const text = body.querySelector("strong")!.firstChild!;
+    const selection = select(text, 0, text, 5);
+    const captured = captureCommentSelection(card, selection)!;
+    const annotation = { ...captured, id: "a", sourceActorName: "Agent", note: "" };
+
+    body.dataset.translatedContent = "true";
+    expect(captureCommentSelection(card, selection)).toBeNull();
+    expect(annotationRange(root, annotation)).toBeNull();
+    expect(annotationRange(body, annotation)).toBeNull();
+
+    delete body.dataset.translatedContent;
+    expect(captureCommentSelection(card, selection)?.quote).toBe("world");
+    expect(annotationRange(root, annotation)?.toString()).toBe("world");
+  });
+
   it("rejects selections in editors, controls, and whitespace", () => {
     const { card, root } = fixture();
     const control = root.querySelector("button")!.firstChild!;

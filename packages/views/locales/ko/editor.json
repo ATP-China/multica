@@ -259,6 +259,14 @@
     "duplicate": "복제",
     "delete": "삭제"
   },
+  "translation": {
+    "translate": "번역",
+    "loading": "번역 중...",
+    "from": "{{language}}에서 번역됨",
+    "translated": "번역됨",
+    "show_original": "원문 보기",
+    "retry": "번역에 실패했습니다. 다시 시도"
+  },
   "plain_text": {
     "notice": "내용이 너무 길어 일반 텍스트로 표시합니다.",
     "download": ".txt로 다운로드"

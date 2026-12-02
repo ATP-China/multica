@@ -229,6 +229,20 @@
     "mode": "모드",
     "appearance_settings": "모양 설정",
     "language": "언어",
+    "content_translation": {
+      "label": "콘텐츠 번역",
+      "target_language": "번역할 언어",
+      "languages": {
+        "zh-Hans": "简体中文",
+        "en": "English",
+        "tr": "Türkçe"
+      },
+      "modes": {
+        "manual": "클릭하여 번역",
+        "auto": "외국어 자동 번역",
+        "off": "끄기"
+      }
+    },
     "shortcuts": "키보드 단축키"
   },
   "collection": {

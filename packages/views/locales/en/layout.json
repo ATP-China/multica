@@ -237,6 +237,20 @@
     "mode": "Mode",
     "appearance_settings": "Appearance settings",
     "language": "Language",
+    "content_translation": {
+      "label": "Content translation",
+      "target_language": "Target language",
+      "languages": {
+        "zh-Hans": "简体中文",
+        "en": "English",
+        "tr": "Türkçe"
+      },
+      "modes": {
+        "manual": "Translate on click",
+        "auto": "Auto-translate foreign text",
+        "off": "Off"
+      }
+    },
     "shortcuts": "Keyboard shortcuts"
   },
   "collection": {

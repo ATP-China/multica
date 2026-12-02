@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { resetAllRegisteredDrafts } from "../drafts/cleanup-registry";
 import { wipeLocalSearchIndex } from "../search-index/instance";
+import { clearTranslationSession } from "../translation/client";
 import type { StorageAdapter } from "../types/storage";
 import type { Workspace } from "../types";
 import { workspaceKeys } from "../workspace/queries";
@@ -39,6 +40,7 @@ export function clearClientSessionData(
   // reload the page, so the singletons would otherwise surface the previous
   // user's draft after the next login.
   resetAllRegisteredDrafts();
+  clearTranslationSession();
 
   // Then clear workspace-scoped storage, BEFORE clearing the React Query cache
   // (which holds the workspace list). Otherwise per-workspace drafts/chat/etc

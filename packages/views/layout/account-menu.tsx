@@ -19,6 +19,12 @@ import { useAppearanceStore } from "@multica/core/appearance";
 import { useAuthStore } from "@multica/core/auth";
 import { useWorkspacePaths } from "@multica/core/paths";
 import type { SupportedLocale } from "@multica/core/i18n";
+import {
+  defaultTranslationLanguage,
+  TRANSLATION_LANGUAGES,
+  TRANSLATION_MODES,
+  useTranslationStore,
+} from "@multica/core/translation";
 import { resolvePublicFileUrl } from "@multica/core/workspace/avatar-url";
 import { ActorAvatar } from "@multica/ui/components/common/actor-avatar";
 import { useTheme } from "@multica/ui/components/common/theme-provider";
@@ -75,6 +81,48 @@ function ExternalItem({ href, icon, label }: { href: string; icon: React.ReactNo
       <span className="min-w-0 flex-1 truncate">{label}</span>
       <ArrowUpRight className="size-3 text-faint-foreground" />
     </DropdownMenuItem>
+  );
+}
+
+function ContentTranslationMenu({ locale }: { locale: SupportedLocale }) {
+  const { t } = useT("layout");
+  const mode = useTranslationStore((s) => s.mode);
+  const target = useTranslationStore((s) => s.targetLanguage) ?? defaultTranslationLanguage(locale);
+  const setMode = useTranslationStore((s) => s.setMode);
+  const setTargetLanguage = useTranslationStore((s) => s.setTargetLanguage);
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <Globe />
+        <SubmenuLabel
+          label={t(($) => $.account.content_translation.label)}
+          value={t(($) => $.account.content_translation.languages[target])}
+        />
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="w-56">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>{t(($) => $.account.content_translation.target_language)}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={target}>
+            {TRANSLATION_LANGUAGES.map((value) => (
+              <DropdownMenuRadioItem key={value} value={value} closeOnClick={false} onClick={() => setTargetLanguage(value)}>
+                {t(($) => $.account.content_translation.languages[value])}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>{t(($) => $.account.mode)}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={mode}>
+            {TRANSLATION_MODES.map((value) => (
+              <DropdownMenuRadioItem key={value} value={value} closeOnClick={false} onClick={() => setMode(value)}>
+                {t(($) => $.account.content_translation.modes[value])}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
   );
 }
 
@@ -196,6 +244,7 @@ export function AccountMenu() {
               </DropdownMenuRadioGroup>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
+          <ContentTranslationMenu locale={language.currentLocale} />
           <DropdownMenuItem render={<AppLink href={`${p.settings()}?tab=shortcuts`} />}>
             <Keyboard />
             {t(($) => $.account.shortcuts)}

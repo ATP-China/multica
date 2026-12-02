@@ -1,6 +1,7 @@
 import { locateReplyAnnotation, type ReplyAnnotation } from "@multica/core/drafts/reply-annotation";
 
-const EXCLUDED = 'button, input, textarea, [aria-hidden="true"], [hidden], script, style';
+const EXCLUDED = 'button, input, textarea, [aria-hidden="true"], [hidden], [data-translation-control], script, style';
+const TRANSLATED = '[data-translated-content="true"]';
 const BLOCKS = new Set(["P", "DIV", "LI", "PRE", "BLOCKQUOTE", "H1", "H2", "H3", "H4", "H5", "H6", "TR"]);
 
 /** A deterministic visible-text index shared by capture and source navigation.
@@ -36,12 +37,16 @@ function contentRoot(node: Node): HTMLElement | null {
   return (node instanceof Element ? node : node.parentElement)?.closest<HTMLElement>("[data-comment-content]") ?? null;
 }
 
+function isTranslated(root: HTMLElement) {
+  return root.closest(TRANSLATED) || root.querySelector(TRANSLATED);
+}
+
 export function captureCommentSelection(card: HTMLElement, selection: Selection | null, editable = false) {
   if (!selection || selection.isCollapsed || selection.rangeCount !== 1) return null;
   const range = selection.getRangeAt(0);
   const root = contentRoot(range.startContainer);
   if (!root || root !== contentRoot(range.endContainer) || !card.contains(root) ||
-    root.closest("[data-annotation-thread]") !== card) return null;
+    root.closest("[data-annotation-thread]") !== card || isTranslated(root)) return null;
   const { text, nodes } = indexCommentText(root, editable);
   const selected = nodes.filter(({ node }) => range.intersectsNode(node));
   const first = selected[0];
@@ -60,6 +65,7 @@ export function captureCommentSelection(card: HTMLElement, selection: Selection 
 }
 
 export function annotationRange(root: HTMLElement, annotation: ReplyAnnotation, editable = false): Range | null {
+  if (isTranslated(root)) return null;
   const { text, nodes } = indexCommentText(root, editable);
   const start = locateReplyAnnotation(text, annotation);
   if (start === null) return null;
