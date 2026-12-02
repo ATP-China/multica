@@ -14,7 +14,7 @@ interface TranslationPreferences {
 export const useTranslationStore = create<TranslationPreferences>()(
   persist(
     (set) => ({
-      mode: "manual",
+      mode: "auto",
       targetLanguage: null,
       setMode: (mode) => set({ mode }),
       setTargetLanguage: (targetLanguage) => set({ targetLanguage }),

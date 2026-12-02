@@ -2,7 +2,7 @@ import { z } from "zod";
 import { parseWithFallback } from "../api/schema";
 
 export const TRANSLATION_LANGUAGES = ["zh-Hans", "en", "tr"] as const;
-export const TRANSLATION_MODES = ["manual", "auto", "off"] as const;
+export const TRANSLATION_MODES = ["auto", "manual", "off"] as const;
 
 export type TranslationLanguage = (typeof TRANSLATION_LANGUAGES)[number];
 export type TranslationMode = (typeof TRANSLATION_MODES)[number];

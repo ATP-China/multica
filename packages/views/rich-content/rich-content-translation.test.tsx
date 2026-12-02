@@ -29,20 +29,21 @@ function inWorkspace(props: RichContentProps) {
 beforeEach(() => {
   setApiInstance(new ApiClient(""));
   setCurrentWorkspace("test", `ws-${++workspaceIndex}`);
-  useTranslationStore.setState({ mode: "manual", targetLanguage: null });
+  useTranslationStore.setState({ mode: "auto", targetLanguage: null });
   fetchMock.mockReset().mockImplementation(async (_url, init) => itemResponse(init));
   vi.stubGlobal("fetch", fetchMock);
 });
 
 afterEach(() => {
   setCurrentWorkspace(null, null);
-  useTranslationStore.setState({ mode: "manual", targetLanguage: null });
+  useTranslationStore.setState({ mode: "auto", targetLanguage: null });
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
 describe("RichContent reading translation", () => {
-  it("translates on click, swaps Markdown in place, and toggles without another request", async () => {
+  it("translates on click in manual mode, swaps Markdown in place, and toggles without another request", async () => {
+    useTranslationStore.setState({ mode: "manual" });
     const { container } = renderWithI18n(inWorkspace({ content: original }));
     const body = container.querySelector("[data-rich-content]");
     expect(screen.getByText("Merhaba").tagName).toBe("STRONG");
@@ -70,8 +71,7 @@ describe("RichContent reading translation", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("automatically translates settled content and respects showing its original", async () => {
-    useTranslationStore.setState({ mode: "auto" });
+  it("automatically translates settled content by default and respects showing its original", async () => {
     const { rerender } = renderWithI18n(inWorkspace({ content: original }));
     const showOriginal = await screen.findByRole("button", { name: "Show original" });
     fireEvent.click(showOriginal);
@@ -100,7 +100,6 @@ describe("RichContent reading translation", () => {
   it("leaves the original visible when the service fails and lets the reader retry", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("service offline"));
     const { container } = renderWithI18n(inWorkspace({ content: original }));
-    fireEvent.click(screen.getByRole("button", { name: "Translate" }));
     const retry = await screen.findByRole("button", { name: "Translation failed. Retry" });
     expect(screen.getByText("Merhaba")).toBeInTheDocument();
     expect(container.querySelector("[data-translated-content]")).toBeNull();
@@ -113,7 +112,6 @@ describe("RichContent reading translation", () => {
 
   it("keeps the same DOM for target-language content and omits controls outside a workspace context", async () => {
     vi.useFakeTimers();
-    useTranslationStore.setState({ mode: "auto" });
     const english = "**Hello** world! The update is ready.";
     const { container, rerender } = renderWithI18n(<RichContent content={english} />);
     const baseline = container.innerHTML;
@@ -128,7 +126,6 @@ describe("RichContent reading translation", () => {
 
   it("hides the translated copy and disables controls when translation is switched off", async () => {
     const { container } = renderWithI18n(inWorkspace({ content: original }));
-    fireEvent.click(screen.getByRole("button", { name: "Translate" }));
     await screen.findByRole("button", { name: "Show original" });
     act(() => useTranslationStore.getState().setMode("off"));
     expect(screen.getByText("Merhaba")).toBeInTheDocument();

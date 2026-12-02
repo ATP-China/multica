@@ -60,13 +60,13 @@ beforeEach(() => {
   theme.current = "light";
   useAppearanceStore.setState(DEFAULT_APPEARANCE);
   useInstalledThemesStore.setState({ themes: [], folders: {}, fromStore: {} });
-  useTranslationStore.setState({ mode: "manual", targetLanguage: null });
+  useTranslationStore.setState({ mode: "auto", targetLanguage: null });
 });
 
 afterEach(() => {
   theme.setTheme.mockReset();
   changeLanguage.mockReset();
-  useTranslationStore.setState({ mode: "manual", targetLanguage: null });
+  useTranslationStore.setState({ mode: "auto", targetLanguage: null });
 });
 
 describe("AccountMenu theme submenu", () => {
@@ -150,10 +150,10 @@ describe("AccountMenu content translation submenu", () => {
     expect(changeLanguage).not.toHaveBeenCalled();
   });
 
-  it("defaults to click-to-translate and switches between all three modes", async () => {
+  it("defaults to auto-translate and switches between all three modes", async () => {
     openTranslationMenu();
-    expect(await screen.findByRole("menuitemradio", { name: "Translate on click" })).toHaveAttribute("aria-checked", "true");
-    for (const [name, mode] of [["Auto-translate foreign text", "auto"], ["Off", "off"], ["Translate on click", "manual"]]) {
+    expect(await screen.findByRole("menuitemradio", { name: "Auto-translate foreign text" })).toHaveAttribute("aria-checked", "true");
+    for (const [name, mode] of [["Translate on click", "manual"], ["Off", "off"], ["Auto-translate foreign text", "auto"]]) {
       const option = screen.getByRole("menuitemradio", { name });
       fireEvent.click(option);
       expect(option).toHaveAttribute("aria-checked", "true");
