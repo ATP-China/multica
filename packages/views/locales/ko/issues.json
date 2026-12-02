@@ -471,6 +471,8 @@
     "back": "뒤로",
     "title_placeholder": "태스크 제목",
     "desc_placeholder": "설명 추가...",
+    "edit_original": "원문 편집",
+    "back_to_preview": "미리 보기로 돌아가기",
     "current_issue": "현재 태스크",
     "sub_issues_label": "하위 태스크",
     "sub_issue_of": "상위 태스크",

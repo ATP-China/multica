@@ -491,6 +491,8 @@
     "back": "Назад",
     "title_placeholder": "Заголовок задачи",
     "desc_placeholder": "Добавить описание...",
+    "edit_original": "Редактировать оригинал",
+    "back_to_preview": "Вернуться к предпросмотру",
     "current_issue": "Эта задача",
     "sub_issues_label": "Подзадачи",
     "sub_issue_of": "Подзадача",

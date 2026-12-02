@@ -45,7 +45,6 @@ import { getCurrentSlug, getCurrentWsId, subscribeToCurrentSlug } from "@multica
 import { useConfigStore } from "@multica/core/config";
 import { useContentTranslation } from "@multica/core/translation";
 import type { Attachment } from "@multica/core/types";
-import { Button } from "@multica/ui/components/ui/button";
 // Subpath imports, not the @multica/ui/markdown barrel: the barrel also
 // exports the shiki-based CodeBlock, which would pull shiki into the chunk.
 import { isAllowedFileCardHref } from "@multica/ui/markdown/file-cards";
@@ -87,9 +86,10 @@ import {
 import { RichTable, RichTableSourceContext } from "./rich-table";
 import { getTextContent } from "./rich-table-model";
 import { rendersAsPlainText } from "./markdown-limit";
+import { TranslationControl } from "./translation-control";
 import { downloadBlob } from "../editor/utils/mermaid-export";
 import { useT } from "../i18n";
-import { Download, Globe } from "@multica/ui/icons";
+import { Download } from "@multica/ui/icons";
 import "katex/dist/katex.min.css";
 import "../editor/styles/index.css";
 import "./rich-content.css";
@@ -656,28 +656,19 @@ function PlainTextContent(props: RichContentProps) {
   );
 }
 
-function translationSourceName(sourceLanguage: string, locale: string | undefined): string | undefined {
-  try {
-    return new Intl.DisplayNames(locale, { type: "language", fallback: "none" }).of(sourceLanguage);
-  } catch {
-    return undefined;
-  }
-}
-
 function MarkdownContent(props: RichContentProps) {
   const { attachments, phase = "settled" } = props;
-  const { t, i18n } = useT("editor");
+  const { i18n } = useT("editor");
   const locale = i18n?.resolvedLanguage ?? i18n?.language;
   const slug = useWorkspaceSlug();
   const currentWsId = useSyncExternalStore(subscribeToCurrentSlug, getCurrentWsId, () => null);
   const wsId = slug && slug === getCurrentSlug() ? currentWsId : null;
-  const { state, canTranslate, translate, showOriginal } = useContentTranslation({
+  const translation = useContentTranslation({
     content: props.content, phase, wsId, locale,
   });
+  const { state } = translation;
   const translated = state.status === "ok";
-  const loading = state.status === "loading";
   const content = translated ? state.translation : props.content;
-  const source = translated ? translationSourceName(state.sourceLanguage, locale) : undefined;
   // Subscribed, not read once. The CDN config is fetched asynchronously after
   // auth, so content that renders first would otherwise keep its legacy CDN
   // links as plain anchors permanently — the preprocess step that turns them
@@ -717,29 +708,8 @@ function MarkdownContent(props: RichContentProps) {
   return (
     <AttachmentDownloadProvider attachments={attachments}>
       <div ref={wrapperRef} {...contentWrapperProps(props)} data-translated-content={translated ? "true" : undefined}>
+        {translation.canTranslate && <TranslationControl translation={translation} locale={locale} />}
         {markdown}
-        {canTranslate && (
-          <div data-find-ignore data-translation-control aria-live="polite" className="flex flex-wrap items-center gap-x-1.5 text-caption text-muted-foreground">
-            {translated && (
-              <>
-                <span>{source ? t(($) => $.translation.from, { language: source }) : t(($) => $.translation.translated)}</span>
-                <span aria-hidden="true">·</span>
-              </>
-            )}
-            <Button
-              type="button"
-              variant="link"
-              size="xs"
-              className="-ml-1 h-auto min-h-6 whitespace-normal px-1 text-muted-foreground hover:text-foreground"
-              aria-disabled={loading}
-              onClick={translated ? showOriginal : () => { if (!loading) translate(); }}
-            >
-              {!translated && <Globe className="size-3" aria-hidden="true" />}
-              {translated ? t(($) => $.translation.show_original) : loading ? t(($) => $.translation.loading)
-                : state.status === "error" ? t(($) => $.translation.retry) : t(($) => $.translation.translate)}
-            </Button>
-          </div>
-        )}
         <LinkHoverCard {...hover} />
       </div>
     </AttachmentDownloadProvider>

@@ -23,10 +23,15 @@ import { useSubIssuesCollapseStore } from "@multica/core/issues/stores/sub-issue
 import { configureShortcutPlatform } from "@multica/core/shortcuts";
 import { useAppearanceStore } from "@multica/core/appearance";
 import { useInboxSelectionStore } from "@multica/core/inbox/selection-store";
+import { WorkspaceSlugProvider } from "@multica/core/paths";
+import { setCurrentWorkspace } from "@multica/core/platform";
+import { useTranslationStore } from "@multica/core/translation";
+import enEditor from "../../locales/en/editor.json";
 
 const TEST_RESOURCES = { en: { agents: enAgents, common: enCommon, inbox: enInbox, issues: enIssues } };
 
 const mockViewport = vi.hoisted(() => ({ isMobile: false }));
+const translationTest = vi.hoisted(() => ({ useRealReadonly: false }));
 const mockLocalDirectoryHint = vi.hoisted(() => vi.fn());
 vi.mock("../../projects/components/local-directory-hint", () => ({
   LocalDirectoryHint: (props: unknown) => {
@@ -152,6 +157,8 @@ vi.mock("../../navigation", async () => ({
     getShareableUrl: (p: string) => `https://app.multica.com${p}`,
   }),
   useBackOrReplace: () => vi.fn(),
+  useOptionalNavigation: () => null,
+  useAppOrigin: () => null,
   NavigationProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
@@ -209,6 +216,7 @@ vi.mock("../../editor", async () => ({
   ),
   isPreviewable: () => false,
   ReadonlyContent: ({ content }: { content: string }) => {
+    if (translationTest.useRealReadonly) return <RealReadonlyContent content={content} />;
     readonlyContentRenders.push(content);
     return <div data-testid="readonly-content">{content}</div>;
   },
@@ -333,6 +341,7 @@ vi.mock("../../projects/components/project-picker", () => ({
 
 // Mock api
 const mockApiObj = vi.hoisted(() => ({
+  getToken: () => null,
   getBaseUrl: () => "",
   getIssue: vi.fn(),
   listTimeline: vi.fn().mockResolvedValue([]),
@@ -733,6 +742,7 @@ const mockTimeline: TimelineEntry[] = [
 // ---------------------------------------------------------------------------
 
 import { IssueDetail, groupSubIssuesByStage } from "./issue-detail";
+import { ReadonlyContent as RealReadonlyContent } from "../../editor/readonly-content";
 import { InboxArchiveButton, InboxOpenBar } from "../../inbox/components/inbox-bar";
 import { ScrollRestorationProvider, type ScrollRestorationAdapter } from "../../platform";
 import { READING_COLUMN } from "../../layout/reading-column";
@@ -1183,6 +1193,152 @@ describe("IssueDetail (shared)", () => {
     expect(screen.queryByTestId("title-editor")).not.toBeInTheDocument();
     expect(screen.getAllByTestId("rich-text-editor")).toHaveLength(1);
     expect(contentEditorMounts.count).toBe(1);
+  });
+
+  describe("reading and editing translated issue content", () => {
+    const title = "POS-1024 Bu hata için yeni çözüm";
+    const description = "**Merhaba**, bu sorun için yeni bir çözüm var.";
+    const englishTitle = "This is the task title";
+    const translations = {
+      title: "POS-1024 A new fix for this bug",
+      description: "**Hello**, there is a new solution for this problem.",
+    };
+    const fetchTranslation = vi.fn<typeof fetch>();
+
+    function renderTranslationIssue(issueId = "issue-1") {
+      const queryClient = createTestQueryClient();
+      const ui = (id: string) => (
+        <WorkspaceSlugProvider slug="test">
+          <I18nProvider locale="en" resources={{ en: { ...TEST_RESOURCES.en, editor: enEditor } }}>
+            <QueryClientProvider client={queryClient}>
+              <IssueDetail issueId={id} />
+            </QueryClientProvider>
+          </I18nProvider>
+        </WorkspaceSlugProvider>
+      );
+      const view = render(ui(issueId));
+      return { ...view, switchIssue: (id: string) => view.rerender(ui(id)) };
+    }
+
+    beforeEach(() => {
+      setCurrentWorkspace("test", "ws-1");
+      useTranslationStore.setState({ mode: "auto", targetLanguage: "en" });
+      translationTest.useRealReadonly = true;
+      mockApiObj.getIssue.mockResolvedValue({ ...mockIssue, title, description });
+      mockApiObj.listTimeline.mockResolvedValue([]);
+      fetchTranslation.mockReset().mockImplementation(async (_url, init) => {
+        const { items } = JSON.parse(String(init?.body)) as {
+          items: { id: string; content: string; format: string }[];
+        };
+        return Response.json({
+          items: items.map(({ id, content, format }) => ({
+            id,
+            status: "ok",
+            sourceLanguage: "tr",
+            cached: false,
+            translation: format === "plain" && content === title ? translations.title : translations.description,
+          })),
+        });
+      });
+      vi.stubGlobal("fetch", fetchTranslation);
+    });
+
+    afterEach(() => {
+      setCurrentWorkspace(null, null);
+      useTranslationStore.setState({ mode: "auto", targetLanguage: null });
+      translationTest.useRealReadonly = false;
+      vi.unstubAllGlobals();
+    });
+
+    it("translates the title and lets the reader toggle it before editing the original", async () => {
+      mockApiObj.getIssue.mockResolvedValue({ ...mockIssue, title });
+      const { container } = renderTranslationIssue();
+      const translatedTitle = await screen.findByRole("button", { name: translations.title });
+      const titleRegion = within(container.querySelector('[data-mc="issue-title"]')!);
+      fireEvent.click(titleRegion.getByRole("button", { name: "Show original" }));
+      expect(translatedTitle).not.toHaveTextContent(translations.title);
+      expect(screen.queryByTestId("title-editor")).not.toBeInTheDocument();
+      expect(titleRegion.getByRole("button", { name: title })).toBeVisible();
+
+      fireEvent.click(titleRegion.getByRole("button", { name: "Translate" }));
+      fireEvent.click(await titleRegion.findByRole("button", { name: translations.title }));
+      const editor = await screen.findByTestId("title-editor");
+      expect(editor).toHaveValue(title);
+      fireEvent.blur(editor);
+      expect(mockApiObj.updateIssue).not.toHaveBeenCalled();
+    });
+
+    it("previews the translated body, keeps original editing open on blur and saves only original edits", async () => {
+      mockApiObj.updateIssue.mockResolvedValue({ ...mockIssue, title, description: `${description} Teşekkürler.` });
+      const { container } = renderTranslationIssue();
+      expect(await screen.findByText("Hello", { exact: true })).toBeVisible();
+      expect(container.querySelector('[data-translated-content="true"]')).toBeInTheDocument();
+      expect(screen.queryByDisplayValue(description)).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Edit original" }));
+      const editor = screen.getByDisplayValue(description);
+      expect(editor).toBeVisible();
+      expect(screen.queryByText("Hello", { exact: true })).not.toBeInTheDocument();
+      expect(mockApiObj.updateIssue).not.toHaveBeenCalled();
+      fireEvent.change(editor, { target: { value: `${description} Teşekkürler.` } });
+      fireEvent.blur(editor);
+      expect(screen.getByDisplayValue(`${description} Teşekkürler.`)).toBeVisible();
+      await waitFor(() => expect(mockApiObj.updateIssue).toHaveBeenCalledWith("issue-1", {
+        description: `${description} Teşekkürler.`, description_base: description,
+      }));
+      fireEvent.click(screen.getByRole("button", { name: "Back to preview" }));
+      expect(screen.getByDisplayValue(`${description} Teşekkürler.`)).not.toBeVisible();
+      expect(await screen.findByText("Hello", { exact: true })).toBeVisible();
+    });
+
+    it("resets original editing on issue switch", async () => {
+      mockApiObj.getIssue.mockImplementation(async (id: string) => ({ ...mockIssue, id, title: englishTitle, description }));
+      const { switchIssue } = renderTranslationIssue();
+      fireEvent.click(await screen.findByRole("button", { name: "Edit original" }));
+      expect(screen.getByDisplayValue(description)).toBeVisible();
+
+      switchIssue("issue-2");
+      expect(await screen.findByRole("button", { name: "Edit original" })).toBeVisible();
+      expect(screen.queryByDisplayValue(description)).not.toBeInTheDocument();
+    });
+
+    it("keeps the unsaved original draft when returning from preview after a save failure", async () => {
+      mockApiObj.updateIssue.mockRejectedValueOnce(new Error("Save failed"));
+      renderTranslationIssue();
+      fireEvent.click(await screen.findByRole("button", { name: "Edit original" }));
+      const draft = `${description} Bu ek satır henüz kaydedilmedi.`;
+      fireEvent.change(screen.getByDisplayValue(description), { target: { value: draft } });
+      await waitFor(() => expect(toast.error).toHaveBeenCalled());
+
+      fireEvent.click(screen.getByRole("button", { name: "Back to preview" }));
+      expect(await screen.findByText("Hello", { exact: true })).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "Edit original" }));
+      expect(screen.getByDisplayValue(draft)).toBeVisible();
+    });
+
+    it("shows guests the translated title and body without editor actions", async () => {
+      mockApiObj.listMembers.mockResolvedValue([
+        { user_id: "user-1", name: "Test User", email: "test@test.com", role: "guest" },
+      ]);
+      renderTranslationIssue();
+      expect(await screen.findByText(translations.title)).toBeVisible();
+      expect(await screen.findByText("Hello", { exact: true })).toBeVisible();
+      expect(screen.queryByRole("button", { name: translations.title })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Edit original" })).not.toBeInTheDocument();
+    });
+
+    it.each([
+      { mode: "auto", body: "This is the description for the latest update." },
+      { mode: "auto", body: "" },
+      { mode: "off", body: description },
+    ] as const)("shows the native editor immediately for $mode and body $body", async ({ mode, body }) => {
+      useTranslationStore.setState({ mode });
+      mockApiObj.getIssue.mockResolvedValue({ ...mockIssue, title: englishTitle, description: body });
+      renderTranslationIssue();
+      expect(await screen.findByPlaceholderText("Add description...")).toHaveValue(body);
+      expect(screen.queryByRole("button", { name: "Edit original" })).not.toBeInTheDocument();
+      expect(fetchTranslation).not.toHaveBeenCalled();
+    });
   });
 
   it("reconciles a cached list snapshot so source context appears on first entry", async () => {

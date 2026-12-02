@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { createPersistStorage } from "../platform/persist-storage";
 import { defaultStorage } from "../platform/storage";
-import type { TranslationLanguage, TranslationMode, TranslationResult } from "./types";
+import type { TranslationFormat, TranslationLanguage, TranslationMode, TranslationResult } from "./types";
 
 interface TranslationPreferences {
   mode: TranslationMode;
@@ -32,12 +32,12 @@ type CachedResult = Exclude<TranslationResult, { status: "error" }>;
 const CACHE_LIMIT = 500;
 const cache = new Map<string, { content: string; result: CachedResult }>();
 
-export function translationCacheKey(wsId: string, target: TranslationLanguage, content: string): string {
+export function translationCacheKey(wsId: string, target: TranslationLanguage, content: string, format: TranslationFormat): string {
   let hash = 0x811c9dc5;
   for (let i = 0; i < content.length; i++) {
     hash = Math.imul(hash ^ content.charCodeAt(i), 0x01000193);
   }
-  return JSON.stringify([wsId, target, hash >>> 0]);
+  return JSON.stringify([wsId, target, format, hash >>> 0]);
 }
 
 export function readCachedTranslation(key: string, content: string): CachedResult | undefined {

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { needsTranslation } from "./detect";
-import { defaultTranslationLanguage } from "./types";
+import { defaultTranslationLanguage, type TranslationLanguage } from "./types";
 
 describe("translation eligibility", () => {
   it.each([
@@ -31,6 +31,31 @@ describe("translation eligibility", () => {
     expect(needsTranslation("新機能の説明です。", "zh-Hans")).toBe(true);
     expect(needsTranslation("The migration is ready.", "tr")).toBe(true);
     expect(needsTranslation("> Bonjour à toute l’équipe.", "en")).toBe(true);
+  });
+
+  it.each([
+    "POS-1024",
+    "pos-1024",
+    "PosController.foo",
+    "PosController.foo()",
+    "/api/v1/pos/1024?active=true",
+    "GET /api/v1/pos",
+    "src/api/pos.ts",
+    "[POS-1024] PosController.foo /api/v1/pos",
+  ])("skips technical-only plain titles %j", (content) => {
+    expect(needsTranslation(content, "zh-Hans", "plain")).toBe(false);
+  });
+
+  it.each<[string, TranslationLanguage, boolean]>([
+    ["POS-1024 修复 PosController.foo 的收银问题", "en", true],
+    ["PosController.foo(): Bu hata için yeni çözüm", "en", true],
+    ["Fix POS-1024: The API at /api/v1/pos is down", "zh-Hans", true],
+    ["Git ile yeni sürüm", "en", true],
+    ["POS-1024 修复 PosController.foo 的收银问题 /api/v1/pos", "zh-Hans", false],
+    ["POS-1024: The API at /api/v1/pos is down", "en", false],
+    ["PosController.foo: Bu hata için yeni çözüm", "tr", false],
+  ])("detects the prose in plain title %j for %s", (content, target, expected) => {
+    expect(needsTranslation(content, target, "plain")).toBe(expected);
   });
 
   it("uses Simplified Chinese for both Chinese UI locales and English otherwise", () => {

@@ -42,6 +42,25 @@ afterEach(() => {
 });
 
 describe("RichContent reading translation", () => {
+  it("puts loading, translated and retry controls before a long reply", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockRejectedValueOnce(new TypeError("service offline"));
+    const longReply = `${original}\n\n${"Bu sorun için yeni bir açıklama var. ".repeat(150)}`;
+    const { container } = renderWithI18n(inWorkspace({ content: longReply }));
+    const expectAtTop = (name: string) => {
+      const control = screen.getByRole("button", { name }).closest("[data-translation-control]");
+      expect(control).toHaveAttribute("data-find-ignore");
+      expect(container.querySelector("[data-rich-content]")?.firstElementChild).toBe(control);
+    };
+
+    expectAtTop("Translating...");
+    await act(() => vi.advanceTimersByTimeAsync(40));
+    expectAtTop("Translation failed. Retry");
+    fireEvent.click(screen.getByRole("button", { name: "Translation failed. Retry" }));
+    await act(() => vi.advanceTimersByTimeAsync(40));
+    expectAtTop("Show original");
+  });
+
   it("translates on click in manual mode, swaps Markdown in place, and toggles without another request", async () => {
     useTranslationStore.setState({ mode: "manual" });
     const { container } = renderWithI18n(inWorkspace({ content: original }));

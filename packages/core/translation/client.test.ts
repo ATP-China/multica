@@ -85,6 +85,29 @@ describe("batch translation client", () => {
     }
   });
 
+  it("batches both formats together and keeps in-flight and cached results separate", async () => {
+    fetchMock.mockImplementationOnce(async (_url, init) => Response.json({
+      items: batch(init).items.map(({ id, format }) => result(id, format === "plain" ? "Literal **Hello**" : "**Hello**")),
+    }));
+    const plain = { ...first, format: "plain" } as const;
+    const requests = [translateContent(first), translateContent(plain), translateContent(plain)];
+    await vi.advanceTimersByTimeAsync(40);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(batch(fetchMock.mock.calls[0]?.[1]).items).toMatchObject([
+      { content: first.content, format: "markdown" },
+      { content: first.content, format: "plain" },
+    ]);
+    expect(await Promise.all(requests)).toMatchObject([
+      { translation: "**Hello**" },
+      { translation: "Literal **Hello**" },
+      { translation: "Literal **Hello**" },
+    ]);
+    await expect(translateContent(first)).resolves.toMatchObject({ translation: "**Hello**" });
+    await expect(translateContent(plain)).resolves.toMatchObject({ translation: "Literal **Hello**" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ["empty", ""],
     ["over 30,000 characters", "x".repeat(30_001)],

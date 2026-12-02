@@ -1,4 +1,4 @@
-import type { TranslationLanguage } from "./types";
+import type { TranslationFormat, TranslationLanguage } from "./types";
 
 const ENGLISH_WORDS = new Set(
   "a about after all also am an and are as at be been before but by can could did do for from had has have hello here how i if in is it just me my no not of on one or our out please so some that the their them then there these they this to up use was we were what when where which who will with world would you your thanks thank done yes ready".split(" "),
@@ -7,18 +7,32 @@ const TURKISH_WORDS = new Set(
   "ama ben bir bu çok daha degil değil için ile kadar merhaba nasıl olan olarak sonra teşekkür var ve veya yok yeni".split(" "),
 );
 
-export function needsTranslation(content: string, target: TranslationLanguage): boolean {
-  const prose = content
+function markdownProse(content: string): string {
+  return content
     .replace(/^ {0,3}(`{3,}|~{3,})[^\n]*(?:\n|$)[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*\r?$|(?![\s\S]))/gm, " ")
     .replace(/^(?: {4}|\t)\S.*$/gm, " ")
     .replace(/(`+)[^`]+\1/g, " ")
-    .replace(/!?\[[^\]\n]*\]\([^\n)]*\)/g, " ")
+    .replace(/!?\[[^\]\n]*\]\([^\n)]*\)/g, " ");
+}
+
+function plainProse(content: string): string {
+  return content
+    .replace(/\b(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)[ \t]+(?=\/|api\/)/g, " ")
+    .replace(/(?<![\w.~%{}/-])[\w.~%{}-]*\/:?[\w.~%{}-]+(?:\/:?[\w.~%{}-]+)*\/?(?:[?#][\w.~%{}&=+#/?-]*)?/g, " ")
+    .replace(/\b[A-Z][A-Z0-9]*-\d+\b/gi, " ")
+    .replace(/\b[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+\b(?:\(\))?/g, " ");
+}
+
+export function needsTranslation(content: string, target: TranslationLanguage, format: TranslationFormat = "markdown"): boolean {
+  const withoutUrls = (format === "markdown" ? markdownProse(content) : content)
     .replace(/\b(?:https?:\/\/|mailto:|www\.)[^\s<>]+/gi, " ")
     .trim();
+  const prose = format === "plain" ? plainProse(withoutUrls).trim() : withoutUrls;
 
   if (!prose ||
     /^(?:\$\s+|(?:const|let|var)\s+[\w$]+\s*=|(?:function|def|fn)\s+[\w$]+\s*\()/.test(prose) ||
-    /^(?:(?:npm|pnpm|yarn|git|docker|kubectl)\s+\S[^\n]*|[\w$.]+\([^\n]*\);?|[\w.-]+@[\w.-]+\.\w+)$/.test(prose)) return false;
+    /^(?:[\w$.]+\([^\n]*\);?|[\w.-]+@[\w.-]+\.\w+)$/.test(withoutUrls) ||
+    (format === "markdown" && /^(?:npm|pnpm|yarn|git|docker|kubectl)\s+\S[^\n]*$/.test(prose))) return false;
 
   const words = prose.toLocaleLowerCase(target === "tr" ? "tr" : "en").match(/\p{L}+/gu) ?? [];
   if (!words.length) return false;

@@ -451,6 +451,8 @@
     "back": "Volver",
     "title_placeholder": "Título de la tarea",
     "desc_placeholder": "Añadir descripción...",
+    "edit_original": "Editar el original",
+    "back_to_preview": "Volver a la vista previa",
     "current_issue": "Esta tarea",
     "sub_issues_label": "Subtareas",
     "sub_issue_of": "Subtarea de",

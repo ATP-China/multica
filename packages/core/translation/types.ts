@@ -6,6 +6,7 @@ export const TRANSLATION_MODES = ["auto", "manual", "off"] as const;
 
 export type TranslationLanguage = (typeof TRANSLATION_LANGUAGES)[number];
 export type TranslationMode = (typeof TRANSLATION_MODES)[number];
+export type TranslationFormat = "markdown" | "plain";
 
 export const TRANSLATION_PATH = "/api/atp-translate/v1/translations/batch";
 
@@ -31,7 +32,7 @@ export type TranslationResult = Omit<Extract<ResponseItem, { status: "ok" }>, "i
 export type BatchRequest = {
   targetLanguage: TranslationLanguage;
   mode: "content";
-  items: { id: string; content: string; format: "markdown" }[];
+  items: { id: string; content: string; format: TranslationFormat }[];
 };
 
 export function parseTranslationItems(data: unknown): Map<string, ResponseItem> {

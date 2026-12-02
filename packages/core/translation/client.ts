@@ -1,7 +1,7 @@
 import { api } from "../api";
 import { getCurrentWsId } from "../platform/workspace-storage";
 import { cacheTranslation, clearTranslationCache, readCachedTranslation, translationCacheKey } from "./store";
-import { parseTranslationItems, TRANSLATION_PATH, type BatchRequest, type TranslationLanguage, type TranslationResult } from "./types";
+import { parseTranslationItems, TRANSLATION_PATH, type BatchRequest, type TranslationFormat, type TranslationLanguage, type TranslationResult } from "./types";
 
 const BATCH_WINDOW_MS = 40;
 const MAX_BATCH_SIZE = 50;
@@ -14,6 +14,7 @@ interface TranslationInput {
   wsId: string;
   targetLanguage: TranslationLanguage;
   content: string;
+  format?: TranslationFormat;
 }
 
 interface Job {
@@ -39,7 +40,7 @@ export function clearTranslationSession() {
 }
 
 async function sendBatch(
-  scope: Omit<TranslationInput, "content"> & { token: string | null; signal: AbortSignal },
+  scope: Pick<TranslationInput, "wsId" | "targetLanguage"> & { token: string | null; signal: AbortSignal },
   jobs: Job[],
 ) {
   const { wsId, targetLanguage, token, signal } = scope;
@@ -62,7 +63,7 @@ async function sendBatch(
       if (response.ok) results = parseTranslationItems(await response.json());
     }
   } catch {
-    // The translation service is optional for reading the original Markdown.
+    // The translation service is optional for reading the original content.
   }
 
   for (const { item, cacheKey, resolve } of jobs) {
@@ -83,11 +84,11 @@ async function sendBatch(
   }
 }
 
-/** Queue Markdown under the active workspace and share pending requests for identical source. */
-export function translateContent({ wsId, targetLanguage, content }: TranslationInput): Promise<TranslationResult> {
+/** Queue content under the active workspace, sharing requests with the same format and source. */
+export function translateContent({ wsId, targetLanguage, content, format = "markdown" }: TranslationInput): Promise<TranslationResult> {
   if (!wsId || wsId !== getCurrentWsId()) return Promise.resolve(ERROR_RESULT);
   if (content.length === 0 || content.length > MAX_ITEM_CHARS) return Promise.resolve(ERROR_RESULT);
-  const cacheKey = translationCacheKey(wsId, targetLanguage, content);
+  const cacheKey = translationCacheKey(wsId, targetLanguage, content, format);
   const cached = readCachedTranslation(cacheKey, content);
   if (cached) return Promise.resolve(cached);
 
@@ -100,11 +101,12 @@ export function translateContent({ wsId, targetLanguage, content }: TranslationI
     queues.set(key, queue);
   }
   const { pending, requests } = queue;
-  const existing = requests.get(content);
+  const requestKey = JSON.stringify([format, content]);
+  const existing = requests.get(requestKey);
   if (existing) return existing;
 
   const request = new Promise<TranslationResult>((resolve) => {
-    const item = { id: String(++nextId), content, format: "markdown" } as const;
+    const item = { id: String(++nextId), content, format };
     if (pending.length === 0) {
       setTimeout(() => {
         const scope = { wsId, targetLanguage, token, signal };
@@ -125,10 +127,10 @@ export function translateContent({ wsId, targetLanguage, content }: TranslationI
     }
     pending.push({ item, cacheKey, resolve });
   }).then((result) => {
-    requests.delete(content);
+    requests.delete(requestKey);
     if (!requests.size && queues.get(key)?.requests === requests) queues.delete(key);
     return result;
   });
-  requests.set(content, request);
+  requests.set(requestKey, request);
   return request;
 }

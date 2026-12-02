@@ -479,6 +479,8 @@
     "back": "Voltar",
     "title_placeholder": "Título da tarefa",
     "desc_placeholder": "Adicionar descrição...",
+    "edit_original": "Editar o original",
+    "back_to_preview": "Voltar à prévia",
     "current_issue": "Esta tarefa",
     "sub_issues_label": "Subtarefas",
     "sub_issue_of": "Subtarefa de",

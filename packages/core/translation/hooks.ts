@@ -4,10 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { translateContent } from "./client";
 import { needsTranslation } from "./detect";
 import { useTranslationStore } from "./store";
-import { defaultTranslationLanguage, type TranslationResult } from "./types";
+import { defaultTranslationLanguage, type TranslationFormat, type TranslationResult } from "./types";
 
 interface ContentTranslationOptions {
   content: string;
+  format?: TranslationFormat;
   phase: "streaming" | "settled";
   wsId: string | null;
   locale: string | undefined;
@@ -16,14 +17,14 @@ interface ContentTranslationOptions {
 type ReadingState = TranslationResult | { status: "original" } | { status: "loading" };
 type Request = Parameters<typeof translateContent>[0];
 
-export function useContentTranslation({ content, phase, wsId, locale }: ContentTranslationOptions) {
+export function useContentTranslation({ content, format = "markdown", phase, wsId, locale }: ContentTranslationOptions) {
   const mode = useTranslationStore((s) => s.mode);
   const targetLanguage = useTranslationStore((s) => s.targetLanguage) ?? defaultTranslationLanguage(locale);
   const request = useMemo(
-    () => phase === "settled" && wsId && mode !== "off" && needsTranslation(content, targetLanguage)
-      ? { content, wsId, targetLanguage }
+    () => phase === "settled" && wsId && mode !== "off" && needsTranslation(content, targetLanguage, format)
+      ? { content, format, wsId, targetLanguage }
       : null,
-    [content, mode, phase, targetLanguage, wsId],
+    [content, format, mode, phase, targetLanguage, wsId],
   );
   const [attempt, setAttempt] = useState<{ request: Request; state: ReadingState }>();
   const state: ReadingState = request && attempt?.request === request ? attempt.state : { status: "original" };
