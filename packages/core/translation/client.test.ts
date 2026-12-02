@@ -85,6 +85,37 @@ describe("batch translation client", () => {
     }
   });
 
+  it.each([
+    ["empty", ""],
+    ["over 30,000 characters", "x".repeat(30_001)],
+  ])("rejects %s content without sending a request", async (_label, content) => {
+    const request = translateContent({ ...first, content });
+    await vi.advanceTimersByTimeAsync(40);
+    await expect(request).resolves.toEqual({ status: "error" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { lengths: [30_000, 30_000, 5], batchLengths: [[30_000, 30_000], [5]] },
+    { lengths: [30_000, 25_000, 10_000, 5], batchLengths: [[30_000, 25_000], [10_000, 5]] },
+  ])("splits by character budget and sends both batches concurrently ($lengths)", async ({ lengths, batchLengths }) => {
+    let respond: () => void = () => {};
+    fetchMock.mockImplementationOnce((_url, init) => new Promise((resolve) => {
+      respond = () => resolve(translatedResponse(init));
+    }));
+    const requests = lengths.map((length, index) =>
+      translateContent({ ...first, content: String(index).repeat(length) }),
+    );
+    await vi.advanceTimersByTimeAsync(40);
+
+    expect(fetchMock.mock.calls.map(([, init]) => batch(init).items.map(({ content }) => content.length)))
+      .toEqual(batchLengths);
+    respond();
+    for (const request of requests) {
+      await expect(request).resolves.toMatchObject({ status: "ok" });
+    }
+  });
+
   it("keeps valid siblings when responses include malformed, failed, missing, or skipped items", async () => {
     fetchMock.mockImplementationOnce(async (_url, init) => {
       const [ok, malformed, failed, skipped] = batch(init).items;
@@ -120,15 +151,20 @@ describe("batch translation client", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
-  it("falls back when the fetch times out", async () => {
+  it("keeps the request open until the 30-second deadline and falls back on abort", async () => {
     const timeout = new AbortController();
-    vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(timeout.signal);
+    vi.spyOn(AbortSignal, "timeout").mockImplementationOnce((ms) => {
+      setTimeout(() => timeout.abort(new DOMException("Translation timed out", "TimeoutError")), ms);
+      return timeout.signal;
+    });
     fetchMock.mockImplementationOnce((_url, init) => new Promise((_resolve, reject) => {
       init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
     }));
     const request = translateContent(first);
     await vi.advanceTimersByTimeAsync(40);
-    timeout.abort(new DOMException("Translation timed out", "TimeoutError"));
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
     await expect(request).resolves.toEqual({ status: "error" });
   });
 

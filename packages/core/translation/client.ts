@@ -5,7 +5,9 @@ import { parseTranslationItems, TRANSLATION_PATH, type BatchRequest, type Transl
 
 const BATCH_WINDOW_MS = 40;
 const MAX_BATCH_SIZE = 50;
-const TIMEOUT_MS = 10_000;
+const MAX_ITEM_CHARS = 30_000;
+const MAX_BATCH_CHARS = 60_000;
+const TIMEOUT_MS = 30_000;
 const ERROR_RESULT = { status: "error" } as const;
 
 interface TranslationInput {
@@ -84,6 +86,7 @@ async function sendBatch(
 /** Queue Markdown under the active workspace and share pending requests for identical source. */
 export function translateContent({ wsId, targetLanguage, content }: TranslationInput): Promise<TranslationResult> {
   if (!wsId || wsId !== getCurrentWsId()) return Promise.resolve(ERROR_RESULT);
+  if (content.length === 0 || content.length > MAX_ITEM_CHARS) return Promise.resolve(ERROR_RESULT);
   const cacheKey = translationCacheKey(wsId, targetLanguage, content);
   const cached = readCachedTranslation(cacheKey, content);
   if (cached) return Promise.resolve(cached);
@@ -104,9 +107,20 @@ export function translateContent({ wsId, targetLanguage, content }: TranslationI
     const item = { id: String(++nextId), content, format: "markdown" } as const;
     if (pending.length === 0) {
       setTimeout(() => {
-        while (pending.length) {
-          void sendBatch({ wsId, targetLanguage, token, signal }, pending.splice(0, MAX_BATCH_SIZE));
+        const scope = { wsId, targetLanguage, token, signal };
+        let jobs: Job[] = [];
+        let chars = 0;
+        for (const job of pending.splice(0)) {
+          const length = job.item.content.length;
+          if (jobs.length === MAX_BATCH_SIZE || chars + length > MAX_BATCH_CHARS) {
+            void sendBatch(scope, jobs);
+            jobs = [];
+            chars = 0;
+          }
+          jobs.push(job);
+          chars += length;
         }
+        if (jobs.length) void sendBatch(scope, jobs);
       }, BATCH_WINDOW_MS);
     }
     pending.push({ item, cacheKey, resolve });
