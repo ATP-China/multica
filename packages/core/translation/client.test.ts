@@ -109,12 +109,12 @@ describe("batch translation client", () => {
   });
 
   it.each([
-    ["empty", ""],
-    ["over 30,000 characters", "x".repeat(30_001)],
-  ])("rejects %s content without sending a request", async (_label, content) => {
+    ["empty", "", "empty_content"],
+    ["over 30,000 characters", "x".repeat(30_001), "content_too_long"],
+  ])("rejects %s content without sending a request", async (_label, content, error) => {
     const request = translateContent({ ...first, content });
     await vi.advanceTimersByTimeAsync(40);
-    await expect(request).resolves.toEqual({ status: "error" });
+    await expect(request).resolves.toEqual({ status: "error", error });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -153,14 +153,24 @@ describe("batch translation client", () => {
       translateContent({ ...first, content }),
     );
     await vi.advanceTimersByTimeAsync(40);
-    expect((await Promise.all(requests)).map(({ status }) => status)).toEqual(["ok", "error", "error", "skipped", "error"]);
+    const settled = await Promise.all(requests);
+    expect(settled.map(({ status }) => status)).toEqual(["ok", "error", "error", "skipped", "error"]);
+    expect(settled[2]).toEqual({ status: "error", error: "upstream_timeout" });
+    expect(settled[4]).toEqual({ status: "error", error: "missing_item" });
   });
 
   it.each([404, 502, 503])("falls back when the optional endpoint returns %s", async (status) => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status }));
     const request = translateContent(first);
     await vi.advanceTimersByTimeAsync(40);
-    await expect(request).resolves.toEqual({ status: "error" });
+    await expect(request).resolves.toEqual({ status: "error", error: `http_${status}` });
+  });
+
+  it("includes JSON error codes from non-2xx HTTP responses", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ error: "rate_limited" }, { status: 429 }));
+    const request = translateContent(first);
+    await vi.advanceTimersByTimeAsync(40);
+    await expect(request).resolves.toEqual({ status: "error", error: "http_429:rate_limited" });
   });
 
   it("falls back for malformed envelopes and network errors and can retry", async () => {
@@ -188,7 +198,7 @@ describe("batch translation client", () => {
     await vi.advanceTimersByTimeAsync(29_999);
     expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
-    await expect(request).resolves.toEqual({ status: "error" });
+    await expect(request).resolves.toEqual({ status: "error", error: "client_timeout" });
   });
 
   it("reuses only cached results for the current workspace and target language", async () => {
@@ -201,7 +211,7 @@ describe("batch translation client", () => {
     await vi.advanceTimersByTimeAsync(40);
     await expect(otherTarget).resolves.toMatchObject({ status: "ok" });
     setCurrentWorkspace("two", "ws-two");
-    await expect(translateContent(first)).resolves.toEqual({ status: "error" });
+    await expect(translateContent(first)).resolves.toEqual({ status: "error", error: "workspace_changed" });
     const otherWorkspace = translateContent({ ...first, wsId: "ws-two" });
     await vi.advanceTimersByTimeAsync(40);
     await expect(otherWorkspace).resolves.toMatchObject({ status: "ok" });
@@ -232,7 +242,7 @@ describe("batch translation client", () => {
     const stale = translateContent(first);
     setCurrentWorkspace("two", "ws-two");
     await vi.advanceTimersByTimeAsync(40);
-    await expect(stale).resolves.toEqual({ status: "error" });
+    await expect(stale).resolves.toEqual({ status: "error", error: "workspace_changed" });
     expect(fetchMock).not.toHaveBeenCalled();
 
     setCurrentWorkspace("one", "ws-one");
@@ -251,7 +261,7 @@ describe("batch translation client", () => {
     clearTranslationSession();
     expect(requestInit?.signal?.aborted).toBe(true);
     respond(translatedResponse(requestInit));
-    await expect(beforeLogout).resolves.toEqual({ status: "error" });
+    await expect(beforeLogout).resolves.toEqual({ status: "error", error: "aborted" });
 
     const nextSession = [translateContent(first), translateContent(second)];
     await vi.advanceTimersByTimeAsync(40);

@@ -27,7 +27,7 @@ const responseSchema = z.object({ items: z.array(z.unknown()) });
 type ResponseItem = z.infer<typeof responseItemSchema>;
 export type TranslationResult = Omit<Extract<ResponseItem, { status: "ok" }>, "id">
   | { status: "skipped" }
-  | { status: "error" };
+  | { status: "error"; error?: string };
 
 export type BatchRequest = {
   targetLanguage: TranslationLanguage;

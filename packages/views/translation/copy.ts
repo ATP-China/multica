@@ -5,6 +5,7 @@ interface TranslationCopy {
     translate: string;
     loading: string;
     retry: string;
+    retry_with_error: (error: string) => string;
     show_original: string;
     translated: string;
     from: (language: string) => string;
@@ -31,6 +32,7 @@ const copies = {
       translate: "Translate",
       loading: "Translating...",
       retry: "Translation failed. Retry",
+      retry_with_error: (error) => `Translation failed (${error}). Retry`,
       show_original: "Show original",
       translated: "Translated",
       from: (language) => `Translated from ${language}`,
@@ -49,6 +51,7 @@ const copies = {
       translate: "翻译",
       loading: "翻译中...",
       retry: "翻译失败，重试",
+      retry_with_error: (error) => `翻译失败（${error}），重试`,
       show_original: "查看原文",
       translated: "已翻译",
       from: (language) => `译自${language}`,
@@ -67,6 +70,7 @@ const copies = {
       translate: "翻譯",
       loading: "翻譯中...",
       retry: "翻譯失敗，重試",
+      retry_with_error: (error) => `翻譯失敗（${error}），重試`,
       show_original: "查看原文",
       translated: "已翻譯",
       from: (language) => `譯自${language}`,
@@ -85,6 +89,7 @@ const copies = {
       translate: "Çevir",
       loading: "Çevriliyor...",
       retry: "Çeviri başarısız. Tekrar dene",
+      retry_with_error: (error) => `Çeviri başarısız (${error}). Tekrar dene`,
       show_original: "Orijinali göster",
       translated: "Çevrildi",
       from: (language) => `Kaynak dil: ${language}`,

@@ -40,15 +40,18 @@ export function TranslationControl({ translation, locale }: {
         size="xs"
         className="-ml-1 h-auto min-h-6 px-1 text-muted-foreground hover:text-foreground"
         aria-disabled={loading}
+        title={state.status === "error" ? state.error : undefined}
         onClick={(event) => {
           event.stopPropagation();
           if (translated) showOriginal();
           else if (!loading) translate();
         }}
       >
-        {!translated && <Globe className="size-3" aria-hidden="true" />}
+        {!translated && <Globe className={loading ? "size-3 animate-spin motion-reduce:animate-none" : "size-3"} aria-hidden="true" />}
         {translated ? copy.control.show_original : loading ? copy.control.loading
-          : state.status === "error" ? copy.control.retry : copy.control.translate}
+          : state.status === "error"
+            ? (state.error ? copy.control.retry_with_error(state.error) : copy.control.retry)
+            : copy.control.translate}
       </Button>
     </div>
   );

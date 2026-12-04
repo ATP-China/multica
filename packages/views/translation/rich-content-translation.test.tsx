@@ -55,8 +55,8 @@ describe("RichContent reading translation", () => {
 
     expectAtTop("Translating...");
     await act(() => vi.advanceTimersByTimeAsync(40));
-    expectAtTop("Translation failed. Retry");
-    fireEvent.click(screen.getByRole("button", { name: "Translation failed. Retry" }));
+    expectAtTop("Translation failed (network_error). Retry");
+    fireEvent.click(screen.getByRole("button", { name: "Translation failed (network_error). Retry" }));
     await act(() => vi.advanceTimersByTimeAsync(40));
     expectAtTop("Show original");
   });
@@ -117,9 +117,13 @@ describe("RichContent reading translation", () => {
   });
 
   it("leaves the original visible when the service fails and lets the reader retry", async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError("service offline"));
+    fetchMock.mockImplementationOnce(async (_url, init) => {
+      const { items }: { items: { id: string }[] } = JSON.parse(String(init?.body));
+      return Response.json({ items: items.map(({ id }) => ({ id, status: "error", error: "placeholder_mismatch" })) });
+    });
     const { container } = renderWithI18n(inWorkspace({ content: original }));
-    const retry = await screen.findByRole("button", { name: "Translation failed. Retry" });
+    const retry = await screen.findByRole("button", { name: "Translation failed (placeholder_mismatch). Retry" });
+    expect(retry).toHaveAttribute("title", "placeholder_mismatch");
     expect(screen.getByText("Merhaba")).toBeInTheDocument();
     expect(container.querySelector("[data-translated-content]")).toBeNull();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

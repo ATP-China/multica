@@ -10,7 +10,7 @@ const MAX_BATCH_CHARS = 60_000;
 const LONG_ITEM_CHARS = 1_000;
 const TIMEOUT_MS = 30_000;
 const LONG_TIMEOUT_MS = 60_000;
-const ERROR_RESULT = { status: "error" } as const;
+const errorResult = (error: string): TranslationResult => ({ status: "error", error });
 
 interface TranslationInput {
   wsId: string;
@@ -41,6 +41,18 @@ export function clearTranslationSession() {
   clearTranslationCache();
 }
 
+async function readHttpError(response: Response): Promise<string> {
+  try {
+    const body: unknown = await response.json();
+    if (body && typeof body === "object" && "error" in body && typeof body.error === "string" && body.error.trim()) {
+      return `http_${response.status}:${body.error.trim()}`;
+    }
+  } catch {
+    // Non-JSON proxy or gateway errors still report the HTTP status code.
+  }
+  return `http_${response.status}`;
+}
+
 async function sendBatch(
   scope: Pick<TranslationInput, "wsId" | "targetLanguage"> & { token: string | null; signal: AbortSignal },
   jobs: Job[],
@@ -48,8 +60,13 @@ async function sendBatch(
 ) {
   const { wsId, targetLanguage, token, signal } = scope;
   let results: ReturnType<typeof parseTranslationItems> | undefined;
+  let batchError: string | undefined;
   try {
-    if (!signal.aborted && wsId === getCurrentWsId() && token === api.getToken()) {
+    if (signal.aborted) {
+      batchError = "aborted";
+    } else if (wsId !== getCurrentWsId() || token !== api.getToken()) {
+      batchError = "workspace_changed";
+    } else {
       const body: BatchRequest = { targetLanguage, mode: "content", items: jobs.map(({ item }) => item) };
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
@@ -64,33 +81,49 @@ async function sendBatch(
         signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
       });
       if (response.ok) results = parseTranslationItems(await response.json());
+      else batchError = await readHttpError(response);
     }
-  } catch {
-    // The translation service is optional for reading the original content.
+  } catch (err) {
+    if (signal.aborted) batchError = "aborted";
+    else if (err instanceof Error && err.name === "TimeoutError") batchError = "client_timeout";
+    else batchError = "network_error";
   }
 
   for (const { item, cacheKey, resolve } of jobs) {
     const response = signal.aborted ? undefined : results?.get(item.id);
-    let result: TranslationResult = ERROR_RESULT;
-    if (response?.status === "ok" && response.translation.trim()) {
+    let result: TranslationResult;
+    if (signal.aborted) {
+      result = errorResult("aborted");
+    } else if (response?.status === "ok" && response.translation.trim()) {
       result = {
         status: "ok",
         translation: response.translation,
         sourceLanguage: response.sourceLanguage,
         cached: response.cached,
       };
+    } else if (response?.status === "ok") {
+      result = errorResult("empty_translation");
     } else if (response?.status === "skipped") {
       result = { status: "skipped" };
+    } else if (response?.status === "error") {
+      result = errorResult(response.error);
+    } else {
+      result = errorResult(batchError ?? "missing_item");
     }
-    if (result.status !== "error") cacheTranslation(cacheKey, item.content, result);
+    if (result.status !== "error") {
+      cacheTranslation(cacheKey, item.content, result);
+    } else if (result.error && result.error !== "aborted" && result.error !== "workspace_changed") {
+      console.warn("[translation] failed", { error: result.error, format: item.format, chars: item.content.length });
+    }
     resolve(result);
   }
 }
 
 /** Queue content under the active workspace, sharing requests with the same format and source. */
 export function translateContent({ wsId, targetLanguage, content, format = "markdown" }: TranslationInput): Promise<TranslationResult> {
-  if (!wsId || wsId !== getCurrentWsId()) return Promise.resolve(ERROR_RESULT);
-  if (content.length === 0 || content.length > MAX_ITEM_CHARS) return Promise.resolve(ERROR_RESULT);
+  if (!wsId || wsId !== getCurrentWsId()) return Promise.resolve(errorResult("workspace_changed"));
+  if (content.length === 0) return Promise.resolve(errorResult("empty_content"));
+  if (content.length > MAX_ITEM_CHARS) return Promise.resolve(errorResult("content_too_long"));
   const cacheKey = translationCacheKey(wsId, targetLanguage, content, format);
   const cached = readCachedTranslation(cacheKey, content);
   if (cached) return Promise.resolve(cached);
