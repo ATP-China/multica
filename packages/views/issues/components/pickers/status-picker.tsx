@@ -1,6 +1,5 @@
 "use client";
 
-import { TranslatedText } from "../../../common/translated-text";
 import { useMemo, useState } from "react";
 import { CircleEqual, CornerDownRight } from "@multica/ui/icons";
 import type { IssueStatus, UpdateIssueRequest } from "@multica/core/types";
@@ -12,7 +11,7 @@ import type { IssueWorkflowStep, Project } from "@multica/core/types";
 import { StatusIcon } from "../status-icon";
 import { PropertyPicker, PickerItem } from "./property-picker";
 import { useT } from "../../../i18n";
-import { isDynamicStatusLabel, useStatusLabel } from "../../utils/status-label";
+import { useStatusLabel } from "../../utils/status-label";
 import { useIssueStatusOptions } from "../../utils/status-options";
 import { stepHandlerActor, useStepHandlerLabel } from "../../../workflows/step-handler";
 import { WorkflowHandoffConfirmDialog } from "../../../workflows/handoff-confirm-dialog";
@@ -164,9 +163,7 @@ export function StatusPicker({
               icon={iconOf(status)}
               className="h-3.5 w-3.5 shrink-0"
             />
-            <span className="truncate">
-              <TranslatedText text={labelOf(status)} enabled={isDynamicStatusLabel(status)} />
-            </span>
+            <span className="truncate">{labelOf(status)}</span>
           </>
         ) : null)
       }
@@ -193,9 +190,7 @@ export function StatusPicker({
             icon={option.icon}
             className="h-3.5 w-3.5"
           />
-          <span className="min-w-12 truncate">
-            <TranslatedText text={option.label} enabled={isDynamicStatusLabel(option.key)} />
-          </span>
+          <span className="min-w-12 truncate">{option.label}</span>
           {workflow && option.key !== status && (
             <StepHandoffHint step={workflowStep(workflow, option.key)} project={project} />
           )}

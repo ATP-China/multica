@@ -1,6 +1,5 @@
 "use client";
 
-import { TranslatedText } from "../../common/translated-text";
 import {
   issueStatusCategory,
   statusColumnKeys,
@@ -1752,9 +1751,7 @@ function DraggableSwimLane({
               size="sm"
             />
           )}
-          <span className="truncate text-body font-semibold">
-            <TranslatedText text={lane.title} enabled={!!(lane.parentIssue || lane.project)} />
-          </span>
+          <span className="truncate text-body font-semibold">{lane.title}</span>
           {lane.identifier && (
             <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-micro font-medium tabular-nums text-muted-foreground">
               {lane.identifier}

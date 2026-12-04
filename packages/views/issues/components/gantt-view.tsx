@@ -1,6 +1,5 @@
 "use client";
 
-import { TranslatedText } from "../../common/translated-text";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useWorkspaceId } from "@multica/core/hooks";
@@ -391,7 +390,7 @@ function ScheduledRow({
           <span className="w-14 shrink-0 text-caption text-muted-foreground tabular-nums truncate">
             {issue.identifier}
           </span>
-          <span className="truncate flex-1"><TranslatedText text={issue.title} /></span>
+          <span className="truncate flex-1">{issue.title}</span>
           {project && <ProjectIcon project={project} size="sm" />}
           {issue.assignee_type && issue.assignee_id && (
             <ActorAvatar
@@ -427,7 +426,7 @@ function ScheduledRow({
                   >
                     {!bar.isMarker && bar.width > 60 && (
                       <span className="block truncate px-2 py-[2px] text-micro leading-4 text-white">
-                        <TranslatedText text={issue.title} />
+                        {issue.title}
                       </span>
                     )}
                   </AppLink>
@@ -435,7 +434,7 @@ function ScheduledRow({
               />
               <TooltipContent side="top">
                 <div className="flex flex-col gap-0.5 text-caption">
-                  <span className="font-medium"><TranslatedText text={issue.title} /></span>
+                  <span className="font-medium">{issue.title}</span>
                   <span className="text-muted-foreground">
                     {start ? fmt(start) : "—"} → {due ? fmt(due) : "—"}
                   </span>

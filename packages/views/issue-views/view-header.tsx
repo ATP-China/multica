@@ -1,6 +1,5 @@
 "use client";
 
-import { TranslatedText } from "../common/translated-text";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@multica/core/appearance";
@@ -378,9 +377,7 @@ export function IssueViewHeader({
       <RefreshablePageIcon refreshing={controller.isRefreshing}>
         {activeBuiltin ? BUILTIN_VIEW_ICON[activeBuiltin] : activeView ? <Layers className="size-4" /> : baseIcon}
       </RefreshablePageIcon>
-      <span className="min-w-0 truncate">
-        <TranslatedText text={activeViewName ?? baseName} enabled={activeView ? !activeBuiltin : base.kind === "project"} />
-      </span>
+      <span className="min-w-0 truncate">{activeView ? activeViewName : baseName}</span>
       {!activeView && baseBadge}
     </>
   );

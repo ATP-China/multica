@@ -1,6 +1,5 @@
 "use client";
 
-import { TranslatedText } from "../common/translated-text";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Settings, Workflow } from "@multica/ui/icons";
@@ -28,7 +27,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { cn } from "@multica/ui/lib/utils";
 import { ActorAvatar } from "../common/actor-avatar";
 import { StatusIcon } from "../issues/components/status-icon";
-import { isDynamicStatusLabel, useStatusLabel } from "../issues/utils/status-label";
+import { useStatusLabel } from "../issues/utils/status-label";
 import { useNavigation } from "../navigation";
 import { useT } from "../i18n";
 import { WorkflowHandoffForm } from "./handoff-form";
@@ -53,9 +52,7 @@ export function ProjectWorkflowMenuItem({ project, onOpen }: { project: Project;
       <DropdownMenuItem onClick={onOpen}>
         <Workflow className="size-3.5" />
         <span className="flex-1">{t(($) => $.workflows.project.label)}</span>
-        <span className="ml-3 max-w-32 truncate text-caption font-medium text-muted-foreground">
-          <TranslatedText text={workflow.name} />
-        </span>
+        <span className="ml-3 max-w-32 truncate text-caption font-medium text-muted-foreground">{workflow.name}</span>
       </DropdownMenuItem>
     </>
   );
@@ -205,9 +202,7 @@ function FlowRow({
           icon={catalog.iconOf(statusKey)}
           className="h-3.5 w-3.5 shrink-0"
         />
-        <span className="min-w-0 flex-1 truncate text-body font-medium">
-          <TranslatedText text={labelOf(statusKey)} enabled={isDynamicStatusLabel(statusKey)} />
-        </span>
+        <span className="min-w-0 flex-1 truncate text-body font-medium">{labelOf(statusKey)}</span>
         {label ? (
           <span className="flex min-w-0 items-center gap-1 text-caption text-muted-foreground">
             {actor && <ActorAvatar actorType={actor.type} actorId={actor.id} size="xs" profileLink={false} />}

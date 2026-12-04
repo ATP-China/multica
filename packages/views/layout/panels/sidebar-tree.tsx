@@ -1,6 +1,5 @@
 "use client";
 
-import { TranslatedText } from "../../common/translated-text";
 import { forwardRef, memo, useLayoutEffect, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, ChevronUp, Lock } from "@multica/ui/icons";
@@ -42,7 +41,6 @@ export const TREE_ROW_BUTTON_CLASS =
 interface TreeRowProps extends React.ComponentProps<"div"> {
   href: string;
   label: string;
-  translateLabel?: boolean;
   icon: React.ReactNode;
   active: boolean;
   /** The open issue sits under this collapsed row, which no list shows. */
@@ -156,7 +154,6 @@ export const TreeRow = forwardRef<HTMLAnchorElement, TreeRowProps>(function Tree
   {
     href,
     label,
-    translateLabel = false,
     icon,
     active,
     located = false,
@@ -236,7 +233,7 @@ export const TreeRow = forwardRef<HTMLAnchorElement, TreeRowProps>(function Tree
           onNavigateInPlace={onNavigateInPlace}
           className="flex min-w-0 flex-1 items-center gap-1.5 outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-ring"
         >
-          <span className="min-w-0 truncate"><TranslatedText text={label} enabled={translateLabel} /></span>
+          <span className="min-w-0 truncate">{label}</span>
           {labelSuffix}
         </AppLink>
       </TruncatedTooltip>
@@ -646,7 +643,7 @@ const SidebarIssueRow = memo(function SidebarIssueRow({
             active={!!agents?.running}
             className={cn("min-w-0 flex-1 truncate", SIDEBAR_SHIMMER_CLASS, !agents && unread && "text-foreground")}
           >
-            <TranslatedText text={issue.title} />
+            {issue.title}
           </ShimmerText>
           {agents ? <IssueAgentBadge agents={agents} /> : unread && <IssueUnreadDot unread={unread} />}
         </AppLink>

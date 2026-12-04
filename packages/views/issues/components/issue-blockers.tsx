@@ -1,6 +1,5 @@
 "use client";
 
-import { TranslatedText } from "../../common/translated-text";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CircleEqual, Flag, Milestone, Plus, X } from "@multica/ui/icons";
@@ -109,9 +108,7 @@ function IssueBlockedMarkerCard({ issue }: { issue: Issue }) {
         className="flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 hover:bg-accent">
         <StatusIcon status={blocker.status} category={categoryOf(blocker.status)} color={colorOf(blocker.status)} icon={iconOf(blocker.status)} className="size-3.5 shrink-0" />
         <span className="shrink-0 text-muted-foreground">{blocker.identifier}</span>
-        <span className={blocker.closed ? "min-w-0 truncate text-muted-foreground" : "min-w-0 truncate text-foreground"}>
-          <TranslatedText text={blocker.title} />
-        </span>
+        <span className={blocker.closed ? "min-w-0 truncate text-muted-foreground" : "min-w-0 truncate text-foreground"}>{blocker.title}</span>
       </AppLink>)}
       {sorted.length > shown.length && <p className="px-1.5 py-1 text-muted-foreground">
         {t(($) => $.waiting.marker_more, { count: sorted.length - shown.length })}
@@ -260,7 +257,7 @@ function RelationRow({ issue, icon, action }: {
     <AppLink href={paths.issueDetail(issueRouteRef(issue))} title={issue.title} className="flex min-w-0 flex-1 items-center gap-1.5 py-1.5 text-label">
       {icon}
       <span className="shrink-0 text-muted-foreground">{issue.identifier}</span>
-      <span className="truncate group-hover/relation:text-foreground"><TranslatedText text={issue.title} /></span>
+      <span className="truncate group-hover/relation:text-foreground">{issue.title}</span>
     </AppLink>
     {action}
   </div>;

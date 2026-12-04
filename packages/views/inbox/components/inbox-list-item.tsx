@@ -1,6 +1,5 @@
 "use client";
 
-import { TranslatedText } from "../../common/translated-text";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@multica/core/appearance";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
@@ -170,7 +169,7 @@ export function InboxListItem({
             <span
               className={`truncate text-body transition-colors ${showUnread ? "font-medium" : "text-muted-foreground"}`}
             >
-              <TranslatedText text={displayTitle} enabled={!isQuotaNotice(item.type)} />
+              {displayTitle}
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1">

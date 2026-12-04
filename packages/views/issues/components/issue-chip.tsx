@@ -1,6 +1,5 @@
 "use client";
 
-import { TranslatedText } from "../../common/translated-text";
 import { ApiError } from "@multica/core/api";
 import { issueStatusCategory } from "@multica/core/issues";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
@@ -93,7 +92,7 @@ export function IssueChip({
     return (
       <span className={cls}>
         <span className="min-w-0 truncate font-medium text-muted-foreground">
-          {fallbackLabel === undefined ? issueId.slice(0, 8) : <TranslatedText text={fallbackLabel} />}
+          {fallbackLabel ?? issueId.slice(0, 8)}
         </span>
       </span>
     );
@@ -111,7 +110,7 @@ export function IssueChip({
       <span className="font-medium text-muted-foreground shrink-0">
         {issue.identifier}
       </span>
-      <span className="min-w-0 truncate text-foreground"><TranslatedText text={issue.title} /></span>
+      <span className="min-w-0 truncate text-foreground">{issue.title}</span>
     </span>
   );
 }

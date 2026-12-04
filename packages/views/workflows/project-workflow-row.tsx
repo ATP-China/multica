@@ -1,6 +1,5 @@
 "use client";
 
-import { TranslatedText } from "../common/translated-text";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Workflow } from "@multica/ui/icons";
@@ -117,7 +116,7 @@ export function WorkflowChoiceItems({
             <Workflow aria-hidden className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
-                <span className="truncate font-medium"><TranslatedText text={workflow.name} /></span>
+                <span className="truncate font-medium">{workflow.name}</span>
                 {workflow.is_default && (
                   <span className="shrink-0 rounded-xs bg-muted px-1.5 py-0.5 text-micro text-muted-foreground">
                     {t(($) => $.workflows.project.default_badge)}
@@ -171,7 +170,7 @@ export function ProjectWorkflowControl({ project, onOpen }: { project: Project; 
           a sibling summary, however it is weighted, still takes width
           from the name. The handoff count lives in the title and the
           picker items instead. */}
-      <span className="min-w-0 truncate font-medium"><TranslatedText text={name} enabled={!!current} /></span>
+      <span className="min-w-0 truncate font-medium">{name}</span>
     </button>
   );
 }

@@ -237,20 +237,6 @@
     "mode": "Modo",
     "appearance_settings": "Configurações de aparência",
     "language": "Idioma",
-    "content_translation": {
-      "label": "Tradução de conteúdo",
-      "target_language": "Idioma de destino",
-      "languages": {
-        "zh-Hans": "简体中文",
-        "en": "English",
-        "tr": "Türkçe"
-      },
-      "modes": {
-        "manual": "Traduzir ao clicar",
-        "auto": "Traduzir outros idiomas automaticamente",
-        "off": "Desativada"
-      }
-    },
     "shortcuts": "Atalhos de teclado"
   },
   "collection": {

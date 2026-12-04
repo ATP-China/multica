@@ -5,7 +5,7 @@ import { WorkspaceSlugProvider } from "@multica/core/paths";
 import { setCurrentWorkspace } from "@multica/core/platform";
 import { useTranslationStore } from "@multica/core/translation";
 import { renderWithI18n } from "../test/i18n";
-import { RichContent, type RichContentProps } from "./rich-content";
+import { RichContent, type RichContentProps } from "../rich-content/rich-content";
 
 const fetchMock = vi.fn<typeof fetch>();
 let workspaceIndex = 0;

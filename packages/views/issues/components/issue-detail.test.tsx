@@ -1254,6 +1254,7 @@ describe("IssueDetail (shared)", () => {
       mockApiObj.getIssue.mockResolvedValue({ ...mockIssue, title });
       const { container } = renderTranslationIssue();
       const translatedTitle = await screen.findByRole("button", { name: translations.title });
+      expect(translatedTitle.closest('[data-no-translate="true"]')).toHaveAttribute("data-mc", "issue-title");
       const titleRegion = within(container.querySelector('[data-mc="issue-title"]')!);
       fireEvent.click(titleRegion.getByRole("button", { name: "Show original" }));
       expect(translatedTitle).not.toHaveTextContent(translations.title);
@@ -1273,6 +1274,7 @@ describe("IssueDetail (shared)", () => {
       const { container } = renderTranslationIssue();
       expect(await screen.findByText("Hello", { exact: true })).toBeVisible();
       expect(container.querySelector('[data-translated-content="true"]')).toBeInTheDocument();
+      expect(screen.getByText("Hello", { exact: true }).closest('[data-no-translate="true"]')).toHaveAttribute("data-comment-content");
       expect(screen.queryByDisplayValue(description)).not.toBeInTheDocument();
 
       fireEvent.click(screen.getByRole("button", { name: "Edit original" }));

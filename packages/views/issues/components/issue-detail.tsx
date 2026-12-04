@@ -11,9 +11,7 @@ import { IssueAppRequests } from "../../common/app-requests";
 import { useStatusLabel } from "../utils/status-label";
 import { formatActivity, latestSquadHandoffRound, squadHandoffNote, type ActivityT } from "./activity-text";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
-import { getCurrentWsId, subscribeToCurrentSlug } from "@multica/core/platform";
-import { defaultTranslationLanguage, needsTranslation, useContentTranslation, useTranslationStore } from "@multica/core/translation";
-import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, useId, useSyncExternalStore, Fragment, type ComponentProps, type ReactNode } from "react";
+import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, useId, Fragment, type ComponentProps, type ReactNode } from "react";
 import { AnimatePresence } from "motion/react";
 import { UI_MOTION_DURATION } from "@multica/ui/lib/motion";
 import { Virtuoso, type ListRange, type VirtuosoHandle } from "react-virtuoso";
@@ -51,7 +49,9 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@multica/u
 import { Sheet, SheetContent } from "@multica/ui/components/ui/sheet";
 import { useIsMobile } from "@multica/ui/hooks/use-mobile";
 import { StorageLimitNotice } from "../../billing/storage-limit-notice";
-import { TranslationControl } from "../../rich-content/translation-control";
+import { TranslationControl } from "../../translation/translation-control";
+import { useTranslationCopy } from "../../translation/copy";
+import { useIssueTranslation } from "../../translation/use-issue-translation";
 import { useDocCollab, type DocCollaborator } from "../../docs/components/use-doc-collab";
 import { ContentEditor, ReadonlyContent, type ContentEditorRef, TitleEditor, type TitleEditorRef, useFileDropZone, FileDropOverlay, useLazyEditor, useEditorUpload, PreviewSequenceProvider, collectPreviewSequence, ImageThumbnailsProvider } from "../../editor";
 import {
@@ -2817,28 +2817,10 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     pendingDescriptionSaveRef.current = null;
   }, [id]);
   const titleLazy = useLazyEditor({ editorRef: titleEditorRef, resetKey: id });
-  const activeWsId = useSyncExternalStore(subscribeToCurrentSlug, getCurrentWsId, () => null);
-  const translationWsId = wsId === activeWsId ? wsId : null;
-  const titleTranslation = useContentTranslation({
-    content: issue?.title ?? "",
-    format: "plain",
-    phase: "settled",
-    wsId: guest || !titleLazy.ready ? translationWsId : null,
-    locale,
-  });
   const description = issue?.description ?? "";
-  const translationMode = useTranslationStore((s) => s.mode);
-  const targetLanguage = useTranslationStore((s) => s.targetLanguage) ?? defaultTranslationLanguage(locale);
-  const descCanPreviewTranslation = useMemo(
-    () => !guest && !!translationWsId && translationMode !== "off" && !!description.trim() && needsTranslation(description, targetLanguage),
-    [description, guest, targetLanguage, translationMode, translationWsId],
-  );
-  const [descView, setDescView] = useState<{ issueId: string; editing: boolean } | null>(null);
-  if (descView && descView.issueId !== id) setDescView(null);
-  const descEditing = descView?.issueId === id && descView.editing;
-  const descReadOnly = guest || (descCanPreviewTranslation && !descEditing);
-  // Keep drafts and their autosave alive when a reader returns to preview.
-  const mountDescEditor = !guest && (!descReadOnly || descView?.issueId === id);
+  const copy = useTranslationCopy(locale);
+  const { titleTranslation, visibleTitle, descCanPreviewTranslation, descEditing, descReadOnly, mountDescEditor, setDescriptionEditing } =
+    useIssueTranslation({ id, wsId, locale, guest, titleEditing: !guest && titleLazy.ready, title: issue?.title ?? "", description });
   const { isDragOver: descDragOver, dropZoneProps: descDropZoneProps } = useFileDropZone({
     enabled: !descReadOnly,
     onDrop: (files) => files.forEach((file) => descEditorRef.current?.uploadFile(file)),
@@ -3770,7 +3752,6 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   // What the header names the issue: the identifier only in a peek, where the
   // title is right below it; identifier and title on the page.
   const headerLeafLabel = isPeek ? issue.identifier : `${issue.identifier} ${issue.title}`;
-  const visibleTitle = titleTranslation.state.status === "ok" ? titleTranslation.state.translation : issue.title;
   const inboxIssueActions = guest ? undefined : (
     <InboxIssueActions
       issue={issue}
@@ -3973,7 +3954,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             }
           />
           <div id={descriptionSectionId}>
-          <div data-mc="issue-title">
+          <div data-mc="issue-title" data-no-translate="true">
           {guest && <div className={cn("w-full leading-snug", titleSizeClass)}>{visibleTitle}</div>}
           {!guest && titleLazy.active && (
             <div className={titleLazy.ready ? undefined : "hidden"}>
@@ -4143,7 +4124,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
           )}
 
           {descCanPreviewTranslation && (
-            <div className="mb-1.5 mt-5" data-find-ignore>
+            <div className="mb-1.5 mt-5" data-find-ignore data-no-translate="true">
               <Button
                 type="button"
                 variant="link"
@@ -4152,10 +4133,10 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                 disabled={descEditing && descUploading}
                 onClick={() => {
                   if (descEditing && descEditorRef.current?.hasActiveUploads()) return;
-                  setDescView({ issueId: id, editing: !descEditing });
+                  setDescriptionEditing(!descEditing);
                 }}
               >
-                {descEditing ? t(($) => $.detail.back_to_preview) : t(($) => $.detail.edit_original)}
+                {descEditing ? copy.back_to_preview : copy.edit_original}
               </Button>
             </div>
           )}
@@ -4179,14 +4160,14 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             }}
           >
             {descriptionAnnotations.popup}
-            <div ref={descContentRef} data-comment-content={descriptionSourceId}>
+            <div ref={descContentRef} data-comment-content={descriptionSourceId} data-no-translate="true">
               {descReadOnly && <ReadonlyContent content={description} attachments={descEditorAttachments} />}
               {mountDescEditor && (
               <div
                 hidden={descReadOnly}
                 data-find-ignore={descReadOnly || undefined}
                 onFocusCapture={() => {
-                  if (!descEditing) setDescView({ issueId: id, editing: true });
+                  if (!descEditing) setDescriptionEditing(true);
                 }}
               >
               {descLive?.ready && (

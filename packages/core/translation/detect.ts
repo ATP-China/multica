@@ -9,6 +9,11 @@ const TURKISH_WORDS = new Set(
 const ENGLISH_LABEL_WORDS = new Set("backlog code development progress review testing".split(" "));
 const TURKISH_LABEL_WORDS = new Set("bekliyor devam geliştirme inceleme onay tasarım".split(" "));
 
+export function hasTurkishWords(text: string): boolean {
+  const words = text.toLocaleLowerCase("tr").match(/\p{L}+/gu) ?? [];
+  return words.some((word) => TURKISH_WORDS.has(word) || TURKISH_LABEL_WORDS.has(word));
+}
+
 function markdownProse(content: string): string {
   return content
     .replace(/^ {0,3}(`{3,}|~{3,})[^\n]*(?:\n|$)[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*\r?$|(?![\s\S]))/gm, " ")

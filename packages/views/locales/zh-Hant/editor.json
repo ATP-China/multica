@@ -259,14 +259,6 @@
     "duplicate": "建立副本",
     "delete": "刪除"
   },
-  "translation": {
-    "translate": "翻譯",
-    "loading": "翻譯中...",
-    "from": "譯自{{language}}",
-    "translated": "已翻譯",
-    "show_original": "查看原文",
-    "retry": "翻譯失敗，重試"
-  },
   "plain_text": {
     "notice": "內容過長，以純文字顯示。",
     "download": "下載為 .txt"

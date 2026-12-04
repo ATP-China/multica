@@ -229,20 +229,6 @@
     "mode": "模式",
     "appearance_settings": "外觀設定",
     "language": "語言",
-    "content_translation": {
-      "label": "內容翻譯",
-      "target_language": "目標語言",
-      "languages": {
-        "zh-Hans": "简体中文",
-        "en": "English",
-        "tr": "Türkçe"
-      },
-      "modes": {
-        "manual": "逐則點擊翻譯",
-        "auto": "自動翻譯外語",
-        "off": "關閉"
-      }
-    },
     "shortcuts": "快捷鍵"
   },
   "collection": {

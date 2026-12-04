@@ -1,8 +1,8 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 import { cn } from "@multica/ui/lib/utils";
 
 interface ShimmerTextProps extends Omit<ComponentProps<"span">, "children"> {
-  children: ReactNode;
+  children: string;
   active?: boolean;
 }
 

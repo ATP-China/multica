@@ -25,7 +25,7 @@
  *             settled-but-malformed fence still renders as source.
  */
 
-import { createContext, isValidElement, memo, useContext, useMemo, useRef, useSyncExternalStore, type ReactElement } from "react";
+import { createContext, isValidElement, memo, useContext, useMemo, useRef, type ReactElement } from "react";
 import ReactMarkdown, {
   type Components,
   type ExtraProps,
@@ -41,7 +41,6 @@ import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import { cn } from "@multica/ui/lib/utils";
 import { useWorkspaceSlug } from "@multica/core/paths";
-import { getCurrentSlug, getCurrentWsId, subscribeToCurrentSlug } from "@multica/core/platform";
 import { useConfigStore } from "@multica/core/config";
 import { useContentTranslation } from "@multica/core/translation";
 import type { Attachment } from "@multica/core/types";
@@ -86,7 +85,8 @@ import {
 import { RichTable, RichTableSourceContext } from "./rich-table";
 import { getTextContent } from "./rich-table-model";
 import { rendersAsPlainText } from "./markdown-limit";
-import { TranslationControl } from "./translation-control";
+import { TranslationControl } from "../translation/translation-control";
+import { useWorkspaceTranslationId } from "../translation/use-workspace-translation-id";
 import { downloadBlob } from "../editor/utils/mermaid-export";
 import { useT } from "../i18n";
 import { Download } from "@multica/ui/icons";
@@ -660,9 +660,7 @@ function MarkdownContent(props: RichContentProps) {
   const { attachments, phase = "settled" } = props;
   const { i18n } = useT("editor");
   const locale = i18n?.resolvedLanguage ?? i18n?.language;
-  const slug = useWorkspaceSlug();
-  const currentWsId = useSyncExternalStore(subscribeToCurrentSlug, getCurrentWsId, () => null);
-  const wsId = slug && slug === getCurrentSlug() ? currentWsId : null;
+  const wsId = useWorkspaceTranslationId();
   const translation = useContentTranslation({
     content: props.content, phase, wsId, locale,
   });

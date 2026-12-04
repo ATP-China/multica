@@ -259,14 +259,6 @@
     "duplicate": "複製",
     "delete": "削除"
   },
-  "translation": {
-    "translate": "翻訳",
-    "loading": "翻訳中...",
-    "from": "{{language}}から翻訳",
-    "translated": "翻訳済み",
-    "show_original": "原文を表示",
-    "retry": "翻訳できませんでした。再試行"
-  },
   "plain_text": {
     "notice": "長すぎるため、プレーンテキストで表示しています。",
     "download": ".txt でダウンロード"

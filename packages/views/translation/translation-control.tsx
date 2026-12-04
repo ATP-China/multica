@@ -3,7 +3,7 @@
 import type { useContentTranslation } from "@multica/core/translation";
 import { Button } from "@multica/ui/components/ui/button";
 import { Globe } from "@multica/ui/icons";
-import { useT } from "../i18n";
+import { useTranslationCopy } from "./copy";
 
 function translationSourceName(sourceLanguage: string, locale: string | undefined): string | undefined {
   try {
@@ -13,23 +13,25 @@ function translationSourceName(sourceLanguage: string, locale: string | undefine
   }
 }
 
+const separator = "·";
+
 export function TranslationControl({ translation, locale }: {
   translation: ReturnType<typeof useContentTranslation>;
   locale: string | undefined;
 }) {
-  const { t } = useT("editor");
+  const copy = useTranslationCopy(locale);
   const { state, translate, showOriginal } = translation;
 
   const translated = state.status === "ok";
   const loading = state.status === "loading";
-  const source = translated ? translationSourceName(state.sourceLanguage, locale) : undefined;
+  const source = translated ? translationSourceName(state.sourceLanguage, copy.locale) : undefined;
 
   return (
     <div data-find-ignore data-translation-control aria-live="polite" className="mb-1.5 flex min-w-0 items-center gap-x-1.5 text-caption text-muted-foreground">
       {translated && (
         <>
-          <span className="truncate">{source ? t(($) => $.translation.from, { language: source }) : t(($) => $.translation.translated)}</span>
-          <span aria-hidden="true">·</span>
+          <span className="truncate">{source ? copy.control.from(source) : copy.control.translated}</span>
+          <span aria-hidden="true">{separator}</span>
         </>
       )}
       <Button
@@ -45,8 +47,8 @@ export function TranslationControl({ translation, locale }: {
         }}
       >
         {!translated && <Globe className="size-3" aria-hidden="true" />}
-        {translated ? t(($) => $.translation.show_original) : loading ? t(($) => $.translation.loading)
-          : state.status === "error" ? t(($) => $.translation.retry) : t(($) => $.translation.translate)}
+        {translated ? copy.control.show_original : loading ? copy.control.loading
+          : state.status === "error" ? copy.control.retry : copy.control.translate}
       </Button>
     </div>
   );

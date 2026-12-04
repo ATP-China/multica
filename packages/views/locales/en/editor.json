@@ -263,14 +263,6 @@
     "duplicate": "Duplicate",
     "delete": "Delete"
   },
-  "translation": {
-    "translate": "Translate",
-    "loading": "Translating...",
-    "from": "Translated from {{language}}",
-    "translated": "Translated",
-    "show_original": "Show original",
-    "retry": "Translation failed. Retry"
-  },
   "plain_text": {
     "notice": "Too long to format, shown as plain text.",
     "download": "Download as .txt"

@@ -1,7 +1,5 @@
 "use client";
 
-import { TranslatedText } from "../../common/translated-text";
-
 import { useQuery } from "@tanstack/react-query";
 import { Eye } from "@multica/ui/icons";
 import { Badge } from "@multica/ui/components/ui/badge";
@@ -83,7 +81,6 @@ export function GuestWorkPanel() {
                 href={p.projectDetail(project.id)}
                 icon={<ProjectIcon project={project} size="md" />}
                 label={project.title}
-                labelContent={<TranslatedText text={project.title} />}
                 active={isPathWithin(pathname, p.projectDetail(project.id))}
                 trailing={<PanelCount value={project.issue_count - project.done_count} />}
               />

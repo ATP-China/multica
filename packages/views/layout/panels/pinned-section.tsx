@@ -1,6 +1,5 @@
 "use client";
 
-import { TranslatedText } from "../../common/translated-text";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -257,7 +256,7 @@ function SortablePinItem({
             active={running}
             className={cn("min-w-0 truncate", SIDEBAR_SHIMMER_CLASS, unread && "text-foreground")}
           >
-            <TranslatedText text={label} />
+            {label}
           </ShimmerText>
           {labelSuffix}
         </span>

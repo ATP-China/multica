@@ -23,7 +23,6 @@ export type IssueTableDisplayRow =
       kind: "group";
       key: string;
       label: string;
-      translateLabel?: boolean;
       count: number;
       collapsed: boolean;
     }

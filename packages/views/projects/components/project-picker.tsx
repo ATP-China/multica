@@ -1,6 +1,5 @@
 "use client";
 
-import { TranslatedText } from "../../common/translated-text";
 import { useState } from "react";
 import { FolderKanban } from "@multica/ui/icons";
 import { useQuery } from "@tanstack/react-query";
@@ -96,7 +95,7 @@ export function ProjectPicker({
           customTrigger ?? (current ? (
             <>
               <ProjectIcon project={current} size="sm" />
-              <span className="truncate"><TranslatedText text={current.title} /></span>
+              <span className="truncate">{current.title}</span>
             </>
           ) : (
             <>
@@ -132,7 +131,7 @@ export function ProjectPicker({
             }}
           >
             <ProjectIcon project={p} size="sm" />
-            <span className="truncate"><TranslatedText text={p.title} /></span>
+            <span className="truncate">{p.title}</span>
             {isProjectArchived(p) && <ArchivedProjectTag />}
           </PickerItem>
         ))}

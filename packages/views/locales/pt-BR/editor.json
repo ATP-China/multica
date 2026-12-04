@@ -263,14 +263,6 @@
     "duplicate": "Duplicar",
     "delete": "Excluir"
   },
-  "translation": {
-    "translate": "Traduzir",
-    "loading": "Traduzindo...",
-    "from": "Traduzido de {{language}}",
-    "translated": "Traduzido",
-    "show_original": "Mostrar original",
-    "retry": "Falha na tradução. Tentar novamente"
-  },
   "plain_text": {
     "notice": "Longo demais para formatar; exibido como texto simples.",
     "download": "Baixar como .txt"

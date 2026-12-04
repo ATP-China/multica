@@ -1,8 +1,7 @@
 "use client";
 
-import { TranslatedText } from "../../common/translated-text";
 import { subIssueCreateDefaults } from "@multica/core/issues";
-import { isDynamicStatusLabel, useStatusLabel } from "../utils/status-label";
+import { useStatusLabel } from "../utils/status-label";
 import {
   useCallback,
   useEffect,
@@ -786,7 +785,7 @@ export function InlineTitle({
               onOpen(event);
             }}
           >
-            <TranslatedText text={row.issue.title} />
+            {row.issue.title}
           </button>
           <IssueBlockedMarker issue={row.issue} />
           <IssueDuplicateOfMarker issue={row.issue} />
@@ -936,7 +935,7 @@ export function IssueTableGroupRow({
               !group.collapsed && "rotate-90",
             )}
           />
-          <TranslatedText text={group.label} enabled={group.translateLabel ?? false} />
+          {group.label}
           <span className="font-normal tabular-nums text-muted-foreground">
             {group.count}
           </span>
@@ -1865,51 +1864,44 @@ export function TableView({
         // falls back to the raw key, which is also what keeps a status
         // introduced by a NEWER backend usable on an installed client instead
         // of collapsing to the schema fallback or an empty label. (MUL-6243)
-        return {
-          label: resolveStatusLabel(value.status),
-          translateLabel: isDynamicStatusLabel(value.status),
-        };
+        return resolveStatusLabel(value.status);
       }
       if (value.kind === "assignee") {
-        return {
-          label: value.actor ? getActorName(value.actor.type, value.actor.id) : t(($) => $.table.unassigned),
-        };
+        return value.actor
+          ? getActorName(value.actor.type, value.actor.id)
+          : t(($) => $.table.unassigned);
       }
       if (value.kind === "project") {
-        if (!value.project_id) return { label: t(($) => $.swimlane.no_project) };
+        if (!value.project_id) return t(($) => $.swimlane.no_project);
         // A project the query cannot resolve (deleted, or not visible to this
         // member) reads as unavailable — never as its raw id.
-        const project = groupProjectMap.get(value.project_id);
-        return project
-          ? { label: project.title, translateLabel: true }
-          : { label: t(($) => $.table.value_unavailable) };
+        return (
+          groupProjectMap.get(value.project_id)?.title ??
+          t(($) => $.table.value_unavailable)
+        );
       }
       if (value.kind === "parent") {
         if (value.value_state === "unset") {
-          return { label: t(($) => $.swimlane.no_parent) };
+          return t(($) => $.swimlane.no_parent);
         }
-        return value.parent
-          ? { label: value.parent.title, translateLabel: true }
-          : { label: t(($) => $.table.value_unavailable) };
+        return value.parent?.title ?? t(($) => $.table.value_unavailable);
       }
-      if (value.value_state === "unset") return { label: t(($) => $.table.no_value) };
+      if (value.value_state === "unset") return t(($) => $.table.no_value);
       if (value.value_state === "unavailable") {
-        return { label: t(($) => $.table.value_unavailable) };
+        return t(($) => $.table.value_unavailable);
       }
       const property = propertyById.get(value.property_id);
       if (typeof value.value === "boolean") {
-        return {
-          label: value.value
-            ? t(($) => $.pickers.custom_property.true_label)
-            : t(($) => $.pickers.custom_property.false_label),
-        };
+        return value.value
+          ? t(($) => $.pickers.custom_property.true_label)
+          : t(($) => $.pickers.custom_property.false_label);
       }
-      const option = property?.config.options?.find((option) => option.id === value.value);
-      return option
-        ? { label: option.name, translateLabel: true }
-        : { label: String(value.value ?? "") };
+      return (
+        property?.config.options?.find((option) => option.id === value.value)
+          ?.name ?? String(value.value ?? "")
+      );
     },
-    [getActorName, groupProjectMap, propertyById, resolveStatusLabel, t],
+    [getActorName, groupProjectMap, propertyById, t],
   );
 
   const serverDisplayRows = useMemo<IssueTableDisplayRow[]>(() => {
@@ -2002,7 +1994,7 @@ export function TableView({
         result.push({
           kind: "group",
           key: descriptor.key,
-          ...serverGroupLabel(descriptor),
+          label: serverGroupLabel(descriptor),
           count: descriptor.count,
           collapsed,
         });

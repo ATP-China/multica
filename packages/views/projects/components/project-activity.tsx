@@ -1,6 +1,5 @@
 "use client";
 
-import { TranslatedText } from "../../common/translated-text";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Button } from "@multica/ui/components/ui/button";
 import { Skeleton } from "@multica/ui/components/ui/skeleton";
@@ -107,7 +106,7 @@ function ActivityRow({ entry, dense }: { entry: ProjectActivityEntry; dense: boo
               className="size-3.5 shrink-0"
             />
             <span className="shrink-0 tabular-nums">{entry.issue_identifier}</span>
-            <span className="min-w-0 truncate"><TranslatedText text={entry.issue_title} /></span>
+            <span className="min-w-0 truncate">{entry.issue_title}</span>
           </AppLink>
           <span className="ml-auto shrink-0 tabular-nums" title={new Date(entry.created_at).toLocaleString(locale)}>
             {timeAgo(entry.created_at)}

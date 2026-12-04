@@ -1,6 +1,5 @@
 "use client";
 
-import { TranslatedText } from "../../common/translated-text";
 import { memo, type ReactNode, type Ref, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -44,7 +43,7 @@ import type { InboxItem, SnoozedInboxIssue } from "@multica/core/types";
 import { AppLink, useNavigation } from "../../navigation";
 import { useLocale, useT } from "../../i18n";
 import { INBOX_TYPE_ICONS } from "../../inbox/components/inbox-filter-options";
-import { getInboxDisplayTitle, inboxRowHref, isAutopilotQuotaNotice, isQuotaNotice } from "../../inbox/components/inbox-display";
+import { getInboxDisplayTitle, inboxRowHref, isAutopilotQuotaNotice } from "../../inbox/components/inbox-display";
 import { inboxTabFromParam, inboxTabHref, type InboxTab, type InboxView } from "../../inbox/components/inbox-view";
 import { InboxTabs } from "../../inbox/components/inbox-tabs";
 import { InboxArchiveAllDialog } from "../../inbox/components/inbox-archive-all-dialog";
@@ -76,7 +75,7 @@ import {
 } from "../../inbox/components/use-leave-inbox-row";
 import { useKeptInboxRowText } from "../../inbox/components/inbox-kept-actions";
 import { StatusIcon } from "../../issues/components";
-import { isDynamicStatusLabel, useStatusLabel } from "../../issues/utils/status-label";
+import { useStatusLabel } from "../../issues/utils/status-label";
 import {
   PANEL_ROW_CLASS,
   PanelLink,
@@ -1033,7 +1032,7 @@ const InboxRow = memo(function InboxRow({
         kept && !running && "text-muted-foreground",
       )}
     >
-      <TranslatedText text={title} enabled={!isQuotaNotice(item.type)} />
+      {title}
     </ShimmerText>
   );
 
@@ -1416,7 +1415,7 @@ function SnoozedSectionRow({
           aria-current={active ? "page" : undefined}
           className={cn(ISSUE_ROW_LINK_CLASS, "gap-2.5 group-focus-within/inbox:pr-5 group-hover/inbox:pr-5")}
         >
-          <span className="min-w-0 flex-1 truncate"><TranslatedText text={title} /></span>
+          <span className="min-w-0 flex-1 truncate">{title}</span>
           <span
             title={t(($) => $.snooze.back_at, { time: backAt })}
             className="shrink-0 text-caption tabular-nums text-faint-foreground group-hover/inbox:invisible group-focus-within/inbox:invisible"
@@ -1604,9 +1603,7 @@ function ArchivedSectionRow({
           aria-current={active ? "page" : undefined}
           className={cn(ISSUE_ROW_LINK_CLASS, "gap-2.5 group-focus-within/inbox:pr-5 group-hover/inbox:pr-5")}
         >
-          <span className="min-w-0 flex-1 truncate text-muted-foreground">
-            <TranslatedText text={title} enabled={!isQuotaNotice(item.type)} />
-          </span>
+          <span className="min-w-0 flex-1 truncate text-muted-foreground">{title}</span>
           <span className="shrink-0 text-caption tabular-nums text-faint-foreground group-hover/inbox:invisible group-focus-within/inbox:invisible">
             {timeAgo(new Date(inboxRowTime(item)).toISOString())}
           </span>
@@ -1704,7 +1701,7 @@ function InboxRowCard({
         </span>
         <span className="shrink-0 tabular-nums">{timeAgo(item.created_at)}</span>
       </div>
-      <p className="font-medium leading-snug"><TranslatedText text={title} enabled={!isQuotaNotice(item.type)} /></p>
+      <p className="font-medium leading-snug">{title}</p>
       {comment && (
         <p className="line-clamp-4 rounded-md bg-muted px-2 py-1.5 text-caption leading-5 whitespace-pre-wrap">
           {comment}
@@ -1721,7 +1718,7 @@ function InboxRowCard({
           />
           <span className="truncate">
             {issue?.identifier ? `${issue.identifier} · ` : ""}
-            <TranslatedText text={statusLabelOf(status)} enabled={isDynamicStatusLabel(status)} />
+            {statusLabelOf(status)}
           </span>
         </div>
       )}

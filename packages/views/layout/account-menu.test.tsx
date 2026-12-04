@@ -137,6 +137,7 @@ describe("AccountMenu content translation submenu", () => {
   it("selects each target language without switching the app language", async () => {
     openTranslationMenu();
     const english = await screen.findByRole("menuitemradio", { name: "English" });
+    expect(english.closest('[data-no-translate="true"]')).toBeInTheDocument();
     expect(english).toHaveAttribute("aria-checked", "true");
     fireEvent.click(english);
     expect(useTranslationStore.getState().targetLanguage).toBe("en");

@@ -4,6 +4,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useRef, useState }
 import { spaceForPath, type AppSpaceId } from "@multica/core/paths";
 import { useSidebarSafe } from "@multica/ui/components/ui/sidebar";
 import { useNavigation } from "../navigation";
+import { TranslationDomBridge } from "../translation/dom-bridge";
 
 /**
  * Spaces whose navigation lives in the shell panel. Chat and Settings are
@@ -183,7 +184,7 @@ export function AppShellProvider({
     ],
   );
 
-  return <AppShellContext.Provider value={value}>{children}</AppShellContext.Provider>;
+  return <AppShellContext.Provider value={value}><TranslationDomBridge renderedPathname={shownPathname} />{children}</AppShellContext.Provider>;
 }
 
 /** Null outside the dashboard shell (standalone pages, isolated tests). */
