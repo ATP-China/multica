@@ -1,6 +1,7 @@
 import { LoginPage } from "@multica/views/auth";
 import { DragStrip } from "@multica/views/platform";
 import { MulticaIcon } from "@multica/ui/components/common/multica-icon";
+import { DesktopOidcSsoButton } from "../components/oidc-sso-button";
 
 export function DesktopLoginPage() {
   const handleGoogleLogin = () => {
@@ -19,6 +20,7 @@ export function DesktopLoginPage() {
           // Initial workspace navigation happens in routes.tsx via IndexRedirect.
         }}
         onGoogleLogin={handleGoogleLogin}
+        extra={<DesktopOidcSsoButton onLogin={handleGoogleLogin} />}
       />
     </div>
   );

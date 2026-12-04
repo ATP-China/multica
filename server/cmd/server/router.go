@@ -1744,6 +1744,9 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 	r.With(authVerifyRL).Post("/auth/verify-code", h.VerifyCode)
 	r.With(authRL).Post("/auth/google", h.GoogleLogin)
 	r.Post("/auth/logout", h.Logout)
+	r.Get("/auth/oidc/status", h.OIDCStatus)
+	r.With(authRL).Get("/auth/oidc/login", h.OIDCLogin)
+	r.With(authRL).Get("/auth/oidc/callback", h.OIDCCallback)
 
 	// Public API
 	r.Get("/api/config", h.GetConfig)
