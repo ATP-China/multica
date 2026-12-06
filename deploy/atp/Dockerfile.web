@@ -1,0 +1,15 @@
+ARG WEB_BASE=multica-web:dev
+FROM ${WEB_BASE} AS translation-build
+USER root
+WORKDIR /opt/translation
+COPY package.json package-lock.json ./
+RUN npm ci --include=dev
+COPY tsconfig.json tsconfig.build.json ./
+COPY src/ src/
+RUN npm run build && npm prune --omit=dev
+
+FROM ${WEB_BASE}
+COPY --from=translation-build /opt/translation/package.json /opt/translation/package.json
+COPY --from=translation-build /opt/translation/node_modules /opt/translation/node_modules
+COPY --from=translation-build /opt/translation/dist /opt/translation/dist
+COPY config/glossary.example.yaml /opt/translation/config/glossary.example.yaml

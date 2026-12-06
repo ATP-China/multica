@@ -1,0 +1,18 @@
+x-web-image: &web-image ${ATP_WEB_IMAGE:?Set ATP_WEB_IMAGE to the combined Web image}
+
+services:
+  frontend:
+    image: *web-image
+    environment:
+      TRANSLATION_SERVICE_URL: http://translate:3000
+
+  translate:
+    image: *web-image
+    command: ["node", "/opt/translation/dist/server.js"]
+    env_file:
+      - ${ATP_TRANSLATION_ENV_FILE:?Set ATP_TRANSLATION_ENV_FILE to the translator environment file}
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      MULTICA_INTERNAL_URL: http://backend:8080
+    restart: unless-stopped
