@@ -1,5 +1,7 @@
 # Web 与翻译服务共用镜像
 
+生产切换、备份、验收和回退按[标准升级手册](UPGRADE.md)执行。
+
 从 Multica 仓库根目录构建。准备已包含翻译入口的 Web 基础镜像，将 `WEB_BASE` 设为其完整镜像名，将 `ATP_TRANSLATION_SRC` 设为翻译服务 checkout 的路径。翻译代码取自该仓库已提交的版本。
 
 ```sh
