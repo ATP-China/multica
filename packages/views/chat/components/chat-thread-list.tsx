@@ -400,6 +400,7 @@ export function ChatThreadList({
       <div
         key={session.id}
         data-chat-thread-row={session.id}
+        data-no-translate="true"
         aria-current={isCurrent ? "true" : undefined}
         tabIndex={0}
         onPointerEnter={() => {

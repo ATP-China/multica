@@ -1,15 +1,20 @@
-import { describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ApiClient, setApiInstance } from "@multica/core/api";
 import { I18nProvider } from "@multica/core/i18n/react";
 import { chatKeys } from "@multica/core/chat/queries";
+import { WorkspaceSlugProvider } from "@multica/core/paths";
+import { setCurrentWorkspace } from "@multica/core/platform";
+import { useTranslationStore } from "@multica/core/translation";
 import { TooltipProvider } from "@multica/ui/components/ui/tooltip";
 import type { Attachment, ChatQuickAction, TaskMessagePayload } from "@multica/core/types";
 import type { ReactElement } from "react";
 import enChat from "../../locales/en/chat.json";
 import zhHansAgents from "../../locales/zh-Hans/agents.json";
 import zhHansChat from "../../locales/zh-Hans/chat.json";
+import { TranslationDomBridge } from "../../translation/dom-bridge";
 
 // The live timeline is a real list row rather than Virtuoso chrome (MUL-4922),
 // so it shares one identity with the persisted assistant row and keeps its
@@ -116,6 +121,55 @@ function pushTaskMessage(qc: QueryClient, msg: TaskMessagePayload) {
     );
   });
 }
+
+describe("ChatMessageList translation", () => {
+  afterEach(() => {
+    cleanup();
+    setCurrentWorkspace(null, null);
+    useTranslationStore.setState({ mode: "auto", targetLanguage: null });
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it.each(["auto", "manual"] as const)("keeps chat messages original in %s mode", async (mode) => {
+    vi.useFakeTimers();
+    setApiInstance(new ApiClient(""));
+    setCurrentWorkspace("test", "chat-translation");
+    useTranslationStore.setState({ mode, targetLanguage: "en" });
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ items: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const message = { chat_session_id: "session-1", task_id: null, created_at: "2026-07-22T00:00:00Z" };
+    render(
+      <I18nProvider locale="en" resources={TEST_RESOURCES}>
+        <WorkspaceSlugProvider slug="test">
+          <TranslationDomBridge />
+          <QueryClientProvider client={new QueryClient()}>
+            <ChatMessageList
+              messages={[
+                { ...message, id: "user-1", role: "user", content: "请核对**库存**" },
+                {
+                  ...message, id: "assistant-1", role: "assistant", content: "库存已核对。",
+                  quick_actions: [{ label: "生成报告", prompt: "请生成库存报告。" }],
+                },
+              ]}
+              pendingTask={null}
+              availability="online"
+              onQuickAction={vi.fn()}
+            />
+          </QueryClientProvider>
+        </WorkspaceSlugProvider>
+      </I18nProvider>,
+    );
+
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByText("库存", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.getByText("库存已核对。")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "生成报告" })).toBeInTheDocument();
+    expect(screen.queryAllByRole("button", { name: /^(translate|translating|show original)/i })).toHaveLength(0);
+  });
+});
 
 describe("ChatMessageList live follow (#6697)", () => {
   it("follows appended output immediately only while Virtuoso is at the live end", () => {

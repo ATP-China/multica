@@ -528,7 +528,7 @@ export function ChatPage() {
       // An open session carries the way back in its own header; a new chat
       // has no session header yet, so it gets a bar of its own.
       return (
-        <div className="flex flex-1 flex-col min-h-0">
+        <div data-no-translate="true" className="flex flex-1 flex-col min-h-0">
           {!c.currentSession && (
             <div className="flex h-12 shrink-0 items-center border-b px-2">
               <Button
@@ -547,7 +547,7 @@ export function ChatPage() {
       );
     }
     return (
-      <div className="flex flex-1 flex-col min-h-0">
+      <div data-no-translate="true" className="flex flex-1 flex-col min-h-0">
         {listHeader}
         {noAgentPage ? (
           noAgentState
@@ -564,7 +564,7 @@ export function ChatPage() {
   // prompt instead of an orphaned compose box. -------------------------------
   const hasTarget = !!c.activeSessionId || composingNew;
   return (
-    <div className="flex min-h-0 flex-1">
+    <div data-no-translate="true" className="flex min-h-0 flex-1">
       <ListColumn collapsed={listCollapsed} width="list">
         {listHeader}
         <div className="flex min-h-0 flex-1 flex-col">{listBody}</div>

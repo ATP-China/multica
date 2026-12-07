@@ -74,6 +74,7 @@ export function ChatBarHistory({
         </PopoverTrigger>
       </TooltipHint>
       <PopoverContent
+        data-no-translate="true"
         align="end"
         side="top"
         sideOffset={8}

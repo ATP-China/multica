@@ -1,11 +1,15 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { VirtuosoMockContext } from "react-virtuoso";
 import { I18nProvider } from "@multica/core/i18n/react";
+import { WorkspaceSlugProvider } from "@multica/core/paths";
+import { setCurrentWorkspace } from "@multica/core/platform";
+import { useTranslationStore } from "@multica/core/translation";
 import type { Agent, ChatSession } from "@multica/core/types";
 import enChat from "../../locales/en/chat.json";
 import enIssues from "../../locales/en/issues.json";
+import { TranslationDomBridge } from "../../translation/dom-bridge";
 
 // --- Mocks ------------------------------------------------------------------
 // The list no longer owns the archive-advance behavior — the parent (ChatPage)
@@ -35,7 +39,7 @@ vi.mock("@multica/core/agents", () => ({
 }));
 
 vi.mock("@multica/core/api", () => ({
-  api: { cancelTaskById: vi.fn() },
+  api: { cancelTaskById: vi.fn(), getBaseUrl: () => "", getToken: () => null },
 }));
 
 vi.mock("@multica/core/chat", () => ({
@@ -127,6 +131,58 @@ function renderList(
 }
 
 const ARCHIVE_LABEL = enChat.list.archive;
+
+describe("ChatThreadList translation", () => {
+  afterEach(() => {
+    cleanup();
+    setCurrentWorkspace(null, null);
+    useTranslationStore.setState({ mode: "auto", targetLanguage: null });
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("keeps the chat title and reply preview original while translating nearby content", async () => {
+    vi.useFakeTimers();
+    setCurrentWorkspace("test", "chat-history-translation");
+    useTranslationStore.setState({ mode: "auto", targetLanguage: "en" });
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (_url, init) => {
+      const { items }: { items: { id: string }[] } = JSON.parse(String(init?.body));
+      return Response.json({ items: items.map(({ id }) => ({
+        id, status: "ok", translation: "Design review", sourceLanguage: "zh", cached: false,
+      })) });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const session = makeSession({ id: "stock", title: "库存核对", last_message: {
+      content: "库存已核对。", role: "assistant", created_at: "2026-07-22T00:00:00Z",
+    } });
+    render(
+      <I18nProvider locale="en" resources={TEST_RESOURCES}>
+        <WorkspaceSlugProvider slug="test">
+          <TranslationDomBridge />
+          <p>方案评审</p>
+          <ChatThreadList
+            sessions={[session]}
+            agents={[agent]}
+            activeSessionId={null}
+            onSelectSession={vi.fn()}
+            onArchive={vi.fn()}
+          />
+        </WorkspaceSlugProvider>
+      </I18nProvider>,
+    );
+
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(screen.getByText("库存核对")).toBeInTheDocument();
+    expect(screen.getByText("库存已核对。")).toBeInTheDocument();
+    expect(screen.getByText("Design review")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, request] = fetchMock.mock.calls[0] ?? [];
+    expect(JSON.parse(String(request?.body)).items).toEqual([
+      expect.objectContaining({ content: "方案评审" }),
+    ]);
+  });
+});
 
 describe("ChatThreadList windowing", () => {
   it("mounts only a window of a long history without an archive footer", () => {

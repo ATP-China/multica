@@ -294,7 +294,7 @@ export function ChatSessionHeader({
       />
 
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent>
+        <AlertDialogContent data-no-translate="true">
           <AlertDialogHeader>
             <AlertDialogTitle>{t(($) => $.session_history.delete_dialog.title)}</AlertDialogTitle>
             <AlertDialogDescription>{title}</AlertDialogDescription>

@@ -328,7 +328,7 @@ export function ChatWakeupStrip({ sessionId, wakeups }: { sessionId: string | nu
               <span className="shrink-0 rounded-sm bg-muted px-1 text-foreground">+{active.length - 1}</span>
             )}
           </PopoverTrigger>
-          <PopoverContent align="start" side="top" sideOffset={8} aria-label={label} className={PANEL_CLASS}>
+          <PopoverContent data-no-translate="true" align="start" side="top" sideOffset={8} aria-label={label} className={PANEL_CLASS}>
             <WakeupPanel wakeups={wakeups} sessionId={sessionId} />
           </PopoverContent>
         </Popover>
@@ -362,7 +362,7 @@ export function ChatWakeupHeaderButton({ sessionId, wakeups }: { sessionId: stri
         <AlarmClock aria-hidden className={cn("size-3.5", activeCount > 0 && "text-brand")} />
         {activeCount > 0 && <span>{activeCount}</span>}
       </PopoverTrigger>
-      <PopoverContent align="end" side="bottom" sideOffset={6} aria-label={label} className={PANEL_CLASS}>
+      <PopoverContent data-no-translate="true" align="end" side="bottom" sideOffset={6} aria-label={label} className={PANEL_CLASS}>
         <WakeupPanel wakeups={wakeups} sessionId={sessionId} />
       </PopoverContent>
     </Popover>

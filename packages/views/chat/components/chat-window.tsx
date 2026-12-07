@@ -260,6 +260,7 @@ export function ChatWindow() {
   return (
     <motion.div
       data-mc="chat-window"
+      data-no-translate="true"
       ref={windowRef}
       inert={!isOpen}
       aria-hidden={!isOpen}
@@ -1051,6 +1052,7 @@ function SessionDropdown({
           ) : null}
         </div>
         <PopoverContent
+          data-no-translate="true"
           align="start"
           className="max-h-96 w-auto min-w-[max(16rem,var(--anchor-width,16rem))] max-w-96 gap-0 overflow-hidden p-1"
           onClick={(e) => e.stopPropagation()}

@@ -129,7 +129,7 @@ function ChatBarChip({
       }
       className={cn("group/chip relative flex shrink-0", !isPresent && "pointer-events-none")}
     >
-      <TooltipHint label={state ? `${title} · ${state}` : title}>
+      <TooltipHint label={<span data-no-translate="true">{state ? `${title} · ${state}` : title}</span>}>
         <button
           type="button"
           data-chat-anchor={item.session.id}
@@ -238,7 +238,7 @@ export function ChatBar() {
   const askLabel = t(($) => $.fab.default);
 
   return (
-    <div ref={rootRef} data-slot="chat-bar" className="flex min-w-0 shrink-0 items-center gap-0.5">
+    <div ref={rootRef} data-slot="chat-bar" data-no-translate="true" className="flex min-w-0 shrink-0 items-center gap-0.5">
       <AnimatePresence initial={false}>
         {visible.map((item) => {
           const title = titleOf(item.session);
@@ -264,7 +264,7 @@ export function ChatBar() {
           >
             +{overflow.length}
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" side="top" sideOffset={8} className="max-w-72 min-w-48">
+          <DropdownMenuContent data-no-translate="true" align="end" side="top" sideOffset={8} className="max-w-72 min-w-48">
             {overflow.map((item) => (
               <DropdownMenuItem
                 key={item.session.id}

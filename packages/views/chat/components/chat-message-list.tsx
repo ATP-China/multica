@@ -38,7 +38,7 @@ import { TruncatedTooltip } from "@multica/ui/components/common/truncated-toolti
 import { useScrollFade } from "@multica/ui/hooks/use-scroll-fade";
 import { useReducedMotion } from "@multica/core/appearance";
 import { isTaskMessageTaskId, taskMessagesOptions } from "@multica/core/chat/queries";
-import { RichContent } from "../../rich-content";
+import { RichContent, type RichContentProps } from "../../rich-content";
 import { RichContentScrollRootProvider } from "../../rich-content/scroll-root";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { AttachmentList } from "../../issues/components/comment-card";
@@ -396,7 +396,7 @@ export function ChatMessageList({
     <PreviewSequenceProvider items={previewSequence}>
     {/* Positioning box for the floating "Jump to latest" button, so it stays
      *  pinned above the composer instead of scrolling with the rows. */}
-    <div ref={annotations?.cardRef} {...annotations?.captureProps} className="relative flex min-h-0 flex-1 flex-col">
+    <div ref={annotations?.cardRef} {...annotations?.captureProps} data-no-translate="true" className="relative flex min-h-0 flex-1 flex-col">
     {annotations?.popup}
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
     <div
@@ -623,7 +623,7 @@ const MessageBubble = memo(function MessageBubble({
            * Issue/Comment — a Mermaid fence a user pastes is a diagram here
            * too. `compact` trims the leading/trailing block margins so a
            * single-line bubble stays as tight as the plain-text version. */}
-          <RichContent
+          <ChatMessageContent
             content={message.content}
             attachments={message.attachments}
             density="compact"
@@ -773,7 +773,7 @@ function AssistantMessage({
         <NoResponseNotice />
       ) : message && timeline.length === 0 ? (
         <div data-comment-content={sourceId}>
-          <RichContent
+          <ChatMessageContent
             content={settledContent ?? message.content}
             attachments={message.attachments}
             density="compact"
@@ -992,7 +992,7 @@ function QuickActionChip({
         <span className="truncate">{action.label}</span>
         {action.primary ? <ArrowUpRight aria-hidden="true" /> : null}
       </HoverCardTrigger>
-      <HoverCardContent side="top" align="start" sideOffset={8} className="w-80 p-0">
+      <HoverCardContent data-no-translate="true" side="top" align="start" sideOffset={8} className="w-80 p-0">
         <p className="max-h-60 overflow-y-auto px-3 pt-3 pb-2 text-label whitespace-pre-wrap break-words">
           {action.prompt}
         </p>
@@ -1337,7 +1337,7 @@ function TimelineView({
           />
         )}
         <div key="answer" data-comment-content={sourceId}>
-          <RichContent
+          <ChatMessageContent
             content={settledContent}
             attachments={attachments}
             density="compact"
@@ -1354,7 +1354,7 @@ function TimelineView({
   return (
     <>
       {preface.length > 0 && (
-        <RichContent
+        <ChatMessageContent
           key="preface"
           content={preface.map((t) => t.content ?? "").join("")}
           attachments={attachments}
@@ -1375,7 +1375,7 @@ function TimelineView({
       {final.length > 0 && (
         // Same element type as the settled answer so the handoff keeps it mounted.
         <div key="answer">
-          <RichContent
+          <ChatMessageContent
             content={final.map((t) => t.content ?? "").join("")}
             attachments={attachments}
             density="compact"
@@ -1461,7 +1461,7 @@ function MiddleTextRow({
 }) {
   return (
     <div className="py-0.5 text-caption text-muted-foreground">
-      <RichContent
+      <ChatMessageContent
         content={item.content ?? ""}
         attachments={attachments}
         density="compact"
@@ -1503,7 +1503,7 @@ function ToolCallRow({ item }: { item: ChatTimelineItem }) {
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <TruncatedTooltip content={tooltip}>
+      <TruncatedTooltip content={tooltip && <span data-no-translate="true">{tooltip}</span>}>
         <CollapsibleTrigger className="flex w-full items-center gap-1.5 rounded-xs px-1 -mx-1 py-0.5 text-caption hover:bg-accent/30 transition-colors">
           <ChevronRight
             className={cn(
@@ -1602,3 +1602,7 @@ function ErrorRow({ item }: { item: ChatTimelineItem }) {
 }
 
 // ─── Shared ──────────────────────────────────────────────────────────────
+
+function ChatMessageContent(props: Omit<RichContentProps, "translate">) {
+  return <RichContent {...props} translate={false} />;
+}

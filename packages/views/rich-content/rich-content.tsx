@@ -604,6 +604,7 @@ export interface RichContentProps {
    */
   phase?: RichContentPhase;
   className?: string;
+  translate?: boolean;
 }
 
 export const RichContent = memo(function RichContent(props: RichContentProps) {
@@ -662,7 +663,7 @@ function MarkdownContent(props: RichContentProps) {
   const locale = i18n?.resolvedLanguage ?? i18n?.language;
   const wsId = useWorkspaceTranslationId();
   const translation = useContentTranslation({
-    content: props.content, phase, wsId, locale,
+    content: props.content, phase, wsId: props.translate === false ? null : wsId, locale,
   });
   const { state } = translation;
   const translated = state.status === "ok";
