@@ -13,6 +13,22 @@ deploy/atp/build-web.sh "$MULTICA_REV" "$TRANSLATION_REV" "$BUNDLE_DIR"
 
 产物目录包含镜像归档 `web.tar.gz`、记录标签和镜像 ID 的 `IMAGE`，以及 `SHA256SUMS`。隔离演练与生产使用同一份产物。Docker Hub 不可用时，可用 `ATP_NODE_IMAGE` 指定同一 Node 基础镜像在可信镜像源中的完整摘要引用。先核对摘要，再构建。
 
+## 同步官方稳定版并打包
+
+在构建机上准备一个专用 Git checkout，将公司 fork 配置为 `origin`，将官方仓库配置为 `upstream`。检出 `main`，设置 Git 提交身份，并确认构建账号能推送 `origin/atp/main`。指定已审批的翻译服务提交。构建机需要 Git、Docker Buildx、`curl`、`jq` 和 `shasum`。
+
+```sh
+export ATP_RELEASE_REPO=/path/to/build-checkout
+export ATP_RELEASE_DIR=/path/to/private-artifacts
+export ATP_TRANSLATION_SRC=/path/to/translation-checkout
+export ATP_TRANSLATION_REF='approved-translation-commit'
+bash deploy/atp/sync-release.sh
+```
+
+脚本读取官方最新稳定 Release，快进专用 checkout 的 `main`，再从 `origin/atp/main` 创建临时合并候选。发生冲突时，脚本以状态码 3 退出，并列出冲突文件。检查和镜像构建都通过后，脚本推送候选提交，将后端和 Web 镜像归档写入 `ATP_RELEASE_DIR` 下的版本子目录。同版本已有完整记录时跳过。用 `shasum -a 256 -c SHA256SUMS` 校验归档。
+
+Multica 可以定时调用该脚本。将归档目录放在构建账号控制的持久存储内。需要手动切换线上时，使用下文的 Web 切换入口或[标准升级手册](UPGRADE.md)。
+
 ## 部署准备
 
 在部署主机上准备翻译容器专用的环境文件，将 `ATP_TRANSLATION_ENV_FILE` 设为它的绝对路径。限制文件读取权限。文件中设置：
