@@ -9,8 +9,8 @@ umask 077
 
 repo=$(cd "$ATP_RELEASE_REPO" && pwd)
 release_dir=$(cd "$ATP_RELEASE_DIR" && pwd)
-tag=$(curl -fsSL --max-time 30 https://api.github.com/repos/multica-ai/multica/releases/latest |
-  jq -er 'select(.draft == false and .prerelease == false) | .tag_name')
+tag=$(GH_PROMPT_DISABLED=1 gh api repos/multica-ai/multica/releases/latest \
+  --jq 'select(.draft == false and .prerelease == false) | .tag_name')
 if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   printf 'Unexpected upstream release tag: %s\n' "$tag" >&2
   exit 1

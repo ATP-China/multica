@@ -15,7 +15,7 @@ deploy/atp/build-web.sh "$MULTICA_REV" "$TRANSLATION_REV" "$BUNDLE_DIR"
 
 ## 同步官方稳定版并打包
 
-在构建机上准备一个专用 Git checkout，将公司 fork 配置为 `origin`，将官方仓库配置为 `upstream`。检出 `main`，设置 Git 提交身份，并确认构建账号能推送 `origin/atp/main`。指定已审批的翻译服务提交。构建机需要 Git、Docker Buildx、`curl`、`jq` 和 `shasum`。
+在构建机上准备一个专用 Git checkout，将公司 fork 配置为 `origin`，将官方仓库配置为 `upstream`。检出 `main`，设置 Git 提交身份，并确认构建账号能推送 `origin/atp/main`。指定已审批的翻译服务提交。构建机需要 Git、Docker Buildx、`shasum` 和已登录的 `gh`，用 `gh` 查询官方 Release。
 
 ```sh
 export ATP_RELEASE_REPO=/path/to/build-checkout
