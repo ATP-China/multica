@@ -4297,14 +4297,23 @@ export const WorkspaceFeaturesSchema = z
   .object({
     features: z.record(z.string(), WorkspaceFeatureStateSchema).catch({}),
     limits: WorkspaceFeatureLimitsSchema,
+    feishu_issue_groups: z.literal(true).optional().catch(undefined),
   })
   .loose()
   .transform(
     (value): WorkspaceFeatures => ({
       features: value.features as WorkspaceFeatures["features"],
       limits: value.limits,
+      ...(value.feishu_issue_groups && { feishuIssueGroups: true }),
     }),
   );
+
+export const FeishuGroupChatIDSchema = z.string().regex(/^oc_[A-Za-z0-9_-]{1,96}$/);
+
+export const IssueFeishuGroupSchema = z.object({
+  chat_id: FeishuGroupChatIDSchema,
+  skipped: z.array(z.string()).default([]),
+});
 
 // A limit that cannot be read, or an action from a newer server, reads as off:
 // the server still checks every admission, so the worst case is a refusal

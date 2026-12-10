@@ -87,7 +87,7 @@ func TestOIDCFeishuVerifiesTenantWithTheProvider(t *testing.T) {
 		name, identity string
 		want           bool
 	}{
-		{"verified", `{"code":0,"data":{"open_id":"pilot-open-id","tenant_key":"test-tenant"}}`, true},
+		{"verified", `{"code":0,"data":{"open_id":"pilot-open-id","tenant_key":"test-tenant","user_id":"tenant-user"}}`, true},
 		{"different tenant", `{"code":0,"data":{"open_id":"pilot-open-id","tenant_key":"other-tenant"}}`, false},
 		{"missing identifier", `{"code":0,"data":{"tenant_key":"test-tenant"}}`, false},
 	} {
@@ -113,9 +113,9 @@ func TestOIDCFeishuVerifiesTenantWithTheProvider(t *testing.T) {
 					return nil, nil
 				}
 			})}
-			id, ok := cfg.verifiedOpenID(context.Background(), client, "test-code")
-			if ok != tc.want || (ok && id != "pilot-open-id") {
-				t.Fatalf("unexpected Feishu identity result: %q %v", id, ok)
+			id, ok := cfg.verifiedUser(context.Background(), client, "test-code")
+			if ok != tc.want || (ok && (id.OpenID != "pilot-open-id" || id.UserID != "tenant-user" || id.TenantKey != "test-tenant")) {
+				t.Fatalf("unexpected Feishu identity result: %+v %v", id, ok)
 			}
 		})
 	}

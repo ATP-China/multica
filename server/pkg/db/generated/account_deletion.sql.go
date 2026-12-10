@@ -239,6 +239,8 @@ func (q *Queries) DeleteAccountAvatarAttachment(ctx context.Context, arg DeleteA
 const deleteChatAppBindingsByUser = `-- name: DeleteChatAppBindingsByUser :exec
 WITH lark AS (
     DELETE FROM lark_user_binding AS lb WHERE lb.multica_user_id = $1::uuid
+), feishu AS (
+    DELETE FROM feishu_tenant_user_binding WHERE multica_user_id = $1::uuid
 )
 DELETE FROM channel_user_binding AS cb WHERE cb.multica_user_id = $1::uuid
 `

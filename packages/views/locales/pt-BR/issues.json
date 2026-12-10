@@ -1,4 +1,17 @@
 {
+  "feishu_group": {
+    "subscribe_issue": "Seguir tarefa",
+    "subscribed": "Seguindo",
+    "create": "Criar grupo no Feishu",
+    "creating": "Criando grupo no Feishu…",
+    "open": "Abrir grupo no Feishu",
+    "check": "Verificar grupo no Feishu",
+    "skipped": "Não convidados: {{names}}. Essas pessoas precisam entrar pelo Feishu.",
+    "no_bound_members": "Peça a pelo menos um participante com acesso que entre pelo Feishu.",
+    "unconfirmed": "Confira se o grupo já existe no Feishu. Se existir, peça a um administrador para vinculá-lo.",
+    "invite_limit": "O Feishu permite até 50 convidados na criação do grupo.",
+    "failed": "Não foi possível criar o grupo no Feishu. Tente novamente ou fale com um administrador."
+  },
   "web": {
     "open_in_desktop": "Abrir no desktop"
   },

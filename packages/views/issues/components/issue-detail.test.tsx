@@ -345,6 +345,8 @@ const mockApiObj = vi.hoisted(() => ({
   getToken: () => null,
   getBaseUrl: () => "",
   getIssue: vi.fn(),
+  getWorkspaceFeatures: vi.fn().mockResolvedValue({ features: {} }),
+  createIssueFeishuGroup: vi.fn(),
   listTimeline: vi.fn().mockResolvedValue([]),
   listComments: vi.fn().mockResolvedValue([]),
   createComment: vi.fn(),
@@ -384,7 +386,8 @@ const mockApiObj = vi.hoisted(() => ({
   createIssueCollabTicket: vi.fn().mockResolvedValue({ enabled: false }),
 }));
 
-vi.mock("@multica/core/api", () => ({
+vi.mock("@multica/core/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@multica/core/api")>()),
   api: mockApiObj,
   getApi: () => mockApiObj,
   setApiInstance: vi.fn(),
@@ -874,6 +877,7 @@ describe("IssueDetail (shared)", () => {
     mockViewport.isMobile = false;
     // Default: issue loads successfully
     mockApiObj.getIssue.mockResolvedValue(mockIssue);
+    mockApiObj.getWorkspaceFeatures.mockResolvedValue({ features: {} });
     mockApiObj.listPins.mockResolvedValue([]);
     // /timeline returns the entries flat in chronological order (oldest first).
     mockApiObj.listTimeline.mockResolvedValue(mockTimeline);
@@ -1210,6 +1214,22 @@ describe("IssueDetail (shared)", () => {
     expect(screen.queryByTestId("title-editor")).not.toBeInTheDocument();
     expect(screen.getAllByTestId("rich-text-editor")).toHaveLength(1);
     expect(contentEditorMounts.count).toBe(1);
+  });
+
+  it("offers subscription above Properties and opens a confirmed Feishu group", async () => {
+    mockApiObj.getWorkspaceFeatures.mockResolvedValue({ features: {}, feishuIssueGroups: true });
+    mockApiObj.createIssueFeishuGroup.mockImplementation(async () => {
+      mockApiObj.getIssue.mockResolvedValue({ ...mockIssue, metadata: { "atp.feishu_group": "oc_issue_group" } });
+      return { chat_id: "oc_issue_group", skipped: [] };
+    });
+    renderIssueDetail();
+
+    expect(await screen.findByRole("button", { name: "Subscribe to issue" })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Create Feishu group" }));
+    expect(await screen.findByRole("link", { name: "Open Feishu group" })).toHaveAttribute(
+      "href", "https://applink.feishu.cn/client/chat/open?openChatId=oc_issue_group",
+    );
+    expect(mockApiObj.createIssueFeishuGroup).toHaveBeenCalledTimes(1);
   });
 
   describe("reading and editing translated issue content", () => {

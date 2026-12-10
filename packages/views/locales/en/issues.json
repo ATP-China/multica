@@ -1,4 +1,17 @@
 {
+  "feishu_group": {
+    "subscribe_issue": "Subscribe to issue",
+    "subscribed": "Subscribed",
+    "create": "Create Feishu group",
+    "creating": "Creating Feishu group…",
+    "open": "Open Feishu group",
+    "check": "Check Feishu group",
+    "skipped": "Not invited: {{names}}. They need to sign in through Feishu.",
+    "no_bound_members": "Ask at least one eligible participant to sign in through Feishu first.",
+    "unconfirmed": "Check whether the group already exists in Feishu. If it does, ask an administrator to link it.",
+    "invite_limit": "Feishu allows up to 50 initial invitees.",
+    "failed": "Could not create the Feishu group. Try again or contact an administrator."
+  },
   "web": {
     "open_in_desktop": "Open in Desktop"
   },

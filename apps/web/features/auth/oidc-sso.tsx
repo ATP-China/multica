@@ -29,6 +29,8 @@ const errors = new Map<string, [en: string, zh: string]>([
   ["email_unverified", ["Verify your email with the SSO provider first.", "请先在单点登录服务中验证邮箱。"]],
   ["group_not_allowed", ["Your SSO groups do not have access.", "你所在的单点登录群组没有访问权限。"]],
   ["identity_mismatch", ["The SSO provider returned inconsistent account details.", "单点登录服务返回的账号信息不一致。"]],
+  ["feishu_binding_conflict", ["This Feishu account conflicts with an existing account binding.", "这个飞书账号与已有绑定冲突。"]],
+  ["feishu_binding_unavailable", ["Feishu account binding is unavailable. Contact your administrator.", "暂时无法绑定飞书账号，请联系管理员。"]],
   ["login_failed", ["SSO sign-in failed. Try again.", "单点登录失败，请重试。"]],
 ]);
 const fallbackError = ["SSO sign-in failed. Try again.", "单点登录失败，请重试。"];
