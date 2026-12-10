@@ -290,7 +290,9 @@ function LoginPageContent() {
       onTokenObtained={setLoggedInCookie}
       extra={
         <>
-          <OidcSsoSection />
+          <OidcSsoSection
+            canStartFeishuLogin={!isLoading && !user && platform !== "desktop" && cliCallbackRaw === null}
+          />
           <span className="text-caption text-muted-foreground">
             {t(($) => $.web.prefer_desktop)}{" "}
             <Link

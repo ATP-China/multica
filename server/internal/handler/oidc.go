@@ -168,28 +168,39 @@ func oidcWarn(r *http.Request, reason string, attrs ...any) {
 
 func oidcRedirectError(w http.ResponseWriter, r *http.Request, returnTo, code, reason string) {
 	oidcWarn(r, reason, "sso_error", code)
+	http.Redirect(w, r, oidcErrorLocation(returnTo, code), http.StatusFound)
+}
+
+func oidcErrorLocation(returnTo, code string) string {
 	u, _ := url.Parse(returnTo)
 	query := u.Query()
 	query.Set("sso_error", code)
 	u.RawQuery = query.Encode()
-	http.Redirect(w, r, u.String(), http.StatusFound)
+	return u.String()
 }
 
 func (h *Handler) OIDCStatus(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	cfg, err := loadOIDCConfig()
+	feishuEnabled := feishuLoginConfigured()
 	writeJSON(w, http.StatusOK, struct {
 		Enabled      bool   `json:"enabled"`
 		ProviderName string `json:"provider_name,omitempty"`
-	}{Enabled: err == nil, ProviderName: cfg.name})
+		FeishuLogin  bool   `json:"feishu_login_enabled,omitempty"`
+	}{Enabled: err == nil, ProviderName: cfg.name, FeishuLogin: err == nil && feishuEnabled})
 }
 
 func (h *Handler) OIDCLogin(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	returnTo := oidcReturnTo(r.URL.Query())
+	query := r.URL.Query()
+	returnTo := oidcReturnTo(query)
 	cfg, err := loadOIDCConfig()
 	if err != nil {
 		oidcRedirectError(w, r, returnTo, "not_configured", err.Error())
+		return
+	}
+	if query.Get("entry") == "feishu" && feishuBrowser.MatchString(r.UserAgent()) && feishuLoginConfigured() {
+		h.beginFeishuLogin(w, r, returnTo)
 		return
 	}
 	ctx, cancel := context.WithTimeout(oidc.ClientContext(r.Context(), oidcHTTPClient), oidcTimeout)
@@ -208,8 +219,8 @@ func (h *Handler) OIDCLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cfg.oauth.Endpoint = provider.Endpoint()
-	http.Redirect(w, r, cfg.oauth.AuthCodeURL(flow.State, oidc.Nonce(flow.Nonce),
-		oauth2.S256ChallengeOption(flow.CodeVerifier)), http.StatusFound)
+	http.Redirect(w, r, cfg.oauth.AuthCodeURL(flow.State,
+		oidc.Nonce(flow.Nonce), oauth2.S256ChallengeOption(flow.CodeVerifier)), http.StatusFound)
 }
 
 func (h *Handler) OIDCCallback(w http.ResponseWriter, r *http.Request) {
@@ -236,8 +247,8 @@ func (h *Handler) OIDCCallback(w http.ResponseWriter, r *http.Request) {
 		fail(code, "authorization rejected: "+oidcErrorCode(providerError))
 		return
 	}
-	if flowErr != nil {
-		fail("invalid_state", flowErr.Error())
+	if flowErr != nil || flow.Feishu {
+		fail("invalid_state", "callback does not match an active browser login")
 		return
 	}
 	if subtle.ConstantTimeCompare([]byte(query.Get("state")), []byte(flow.State)) != 1 {
@@ -254,7 +265,11 @@ func (h *Handler) OIDCCallback(w http.ResponseWriter, r *http.Request) {
 		fail(failure.code, failure.reason)
 		return
 	}
+	h.finishOIDCLogin(w, r, profile, returnTo)
+}
 
+func (h *Handler) finishOIDCLogin(w http.ResponseWriter, r *http.Request, profile oidcProfile, returnTo string) {
+	fail := func(code, reason string) { oidcRedirectError(w, r, returnTo, code, reason) }
 	user, isNew, err := h.findOrCreateUser(r.Context(), profile.Email)
 	if err != nil {
 		fail(oidcAccountError(err), fmt.Sprintf("user lookup or creation failed (%T)", err))
@@ -339,6 +354,10 @@ func (cfg oidcConfig) oidcIdentity(r *http.Request, code string, flow auth.OIDCF
 		}
 		return oidcProfile{}, &oidcFailure{code, "token exchange failed: " + oidcUpstreamSummary(err)}
 	}
+	return cfg.oidcTokenIdentity(ctx, provider, token, flow.Nonce, r)
+}
+
+func (cfg oidcConfig) oidcTokenIdentity(ctx context.Context, provider *oidc.Provider, token *oauth2.Token, nonce string, r *http.Request) (oidcProfile, *oidcFailure) {
 	rawIDToken, _ := token.Extra("id_token").(string)
 	if rawIDToken == "" {
 		return oidcProfile{}, &oidcFailure{"login_failed", "token response has no ID token"}
@@ -350,7 +369,7 @@ func (cfg oidcConfig) oidcIdentity(r *http.Request, code string, flow auth.OIDCF
 	if len(idToken.Audience) != 1 || idToken.Subject == "" {
 		return oidcProfile{}, &oidcFailure{"identity_mismatch", "ID token has an unexpected audience or missing subject"}
 	}
-	if subtle.ConstantTimeCompare([]byte(idToken.Nonce), []byte(flow.Nonce)) != 1 {
+	if subtle.ConstantTimeCompare([]byte(idToken.Nonce), []byte(nonce)) != 1 {
 		return oidcProfile{}, &oidcFailure{"invalid_state", "ID token nonce does not match flow"}
 	}
 	profile, err := cfg.oidcProfile(idToken.Claims)

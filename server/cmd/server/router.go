@@ -1763,6 +1763,8 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 	r.Get("/auth/oidc/status", h.OIDCStatus)
 	r.With(authRL).Get("/auth/oidc/login", h.OIDCLogin)
 	r.With(authRL).Get("/auth/oidc/callback", h.OIDCCallback)
+	r.With(authRL).Get("/auth/oidc/feishu", h.OIDCFeishuPage)
+	r.With(authRL).Post("/auth/oidc/feishu", h.OIDCFeishuCallback)
 
 	// Public API
 	r.Get("/api/config", h.GetConfig)

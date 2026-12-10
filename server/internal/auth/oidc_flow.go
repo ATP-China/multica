@@ -24,6 +24,7 @@ type OIDCFlow struct {
 	Nonce        string `json:"nonce"`
 	CodeVerifier string `json:"code_verifier"`
 	ReturnTo     string `json:"return_to"`
+	Feishu       bool   `json:"feishu,omitempty"`
 	ExpiresAt    int64  `json:"exp"`
 }
 

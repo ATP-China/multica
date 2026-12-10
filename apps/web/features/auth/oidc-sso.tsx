@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { z } from "zod";
 import { parseWithFallback } from "@multica/core/api/schema";
@@ -10,9 +10,11 @@ import { Shield } from "@multica/ui/icons";
 import { useLocale } from "@multica/views/i18n";
 
 const statusPath = "/auth/oidc/status";
+const loginPath = "/auth/oidc/login";
 const statusSchema = z.object({
   enabled: z.boolean(),
   provider_name: z.string().trim().min(1).default("SSO"),
+  feishu_login_enabled: z.boolean().default(false),
 });
 
 const errors = new Map<string, [en: string, zh: string]>([
@@ -31,10 +33,16 @@ const errors = new Map<string, [en: string, zh: string]>([
 ]);
 const fallbackError = ["SSO sign-in failed. Try again.", "单点登录失败，请重试。"];
 
-export function OidcSsoSection() {
+export function OidcSsoSection({ canStartFeishuLogin }: { canStartFeishuLogin: boolean }) {
   const isChinese = /^zh(?:-|$)/i.test(useLocale());
-  const errorCode = useSearchParams().get("sso_error");
-  const [providerName, setProviderName] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+  const errorCode = searchParams.get("sso_error");
+  const isFeishuEntry = searchParams.get("entry") === "feishu";
+  const query = searchParams.toString();
+  const [status, setStatus] = useState<z.infer<typeof statusSchema> | null>(null);
+  const enabled = status?.enabled === true;
+  const feishuEnabled = enabled && status.feishu_login_enabled;
+  const attemptedFeishuLogin = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -47,7 +55,7 @@ export function OidcSsoSection() {
         const status = parseWithFallback<z.infer<typeof statusSchema> | null>(raw, statusSchema, null, {
           endpoint: "GET /auth/oidc/status",
         });
-        if (status?.enabled === true) setProviderName(status.provider_name);
+        setStatus(status);
       } catch {
         // Email sign-in is available when SSO status cannot be fetched.
       }
@@ -55,7 +63,20 @@ export function OidcSsoSection() {
     return () => controller.abort();
   }, []);
 
-  if (!errorCode && !providerName) return null;
+  useEffect(() => {
+    if (!feishuEnabled || !canStartFeishuLogin || !isFeishuEntry || errorCode || attemptedFeishuLogin.current) {
+      return;
+    }
+    if (!/\bLark\/\d/.test(navigator.userAgent)) return;
+    attemptedFeishuLogin.current = true;
+    location.replace(`${loginPath}?${query}`);
+  }, [canStartFeishuLogin, errorCode, feishuEnabled, isFeishuEntry, query]);
+
+  if (!errorCode && !enabled) return null;
+
+  const manualParams = new URLSearchParams(query);
+  manualParams.delete("entry");
+  const manualQuery = manualParams.toString();
 
   return (
     <div className="mb-2 flex flex-col gap-2">
@@ -64,17 +85,17 @@ export function OidcSsoSection() {
           <AlertDescription>{(errors.get(errorCode) ?? fallbackError)[isChinese ? 1 : 0]}</AlertDescription>
         </Alert>
       )}
-      {providerName && (
+      {enabled && (
         <Button
           variant="outline"
           className="w-full"
           size="lg"
           nativeButton={false}
           role="link"
-          render={<a href={`/auth/oidc/login${window.location.search}`} />}
+          render={<a href={manualQuery ? `${loginPath}?${manualQuery}` : loginPath} />}
         >
           <Shield />
-          {isChinese ? `使用 ${providerName} 登录` : `Sign in with ${providerName}`}
+          {isChinese ? "内部 SSO 登录" : "internal sso login"}
         </Button>
       )}
     </div>
