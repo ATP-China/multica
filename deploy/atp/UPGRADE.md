@@ -44,6 +44,16 @@ chmod 600 "$ATP_TRANSLATION_ENV_FILE"
 export ATP_TRANSLATION_ENV_FILE
 ```
 
+### 飞书收件箱通知
+
+飞书收件箱私聊和事项建群共用一个 Bot 和工作区。为该飞书应用授权「以应用的身份发消息」（`im:message:send_as_bot`）和「获取用户 user ID」（`contact:user.employee_id:readonly`），并确认收件人在应用的可用范围内。[事项建群配置](#启用事项飞书群)
+
+在传给 Compose `--env-file` 的文件中设置 `MULTICA_FEISHU_INBOX_NOTIFICATIONS=true`，然后重建 `backend` 容器。开关默认为 `false`。`MULTICA_APP_URL` 指定通知链接使用的工作台地址。
+
+让两个测试账号通过飞书工作台登录。给其中一人发一条会进入收件箱的评论，确认只有该账号收到飞书私聊。若飞书发送失败，在后端日志中按 `inbox_id` 查找原因，站内通知仍可查看。
+
+停用时将开关设为 `false`，再重建 `backend`。启用官方的同类能力前，先停用此开关。
+
 ## 2. 隔离演练
 
 使用独立 Compose 项目、网络、端口、数据库、附件目录、翻译缓存和测试运行端。用合成账号创建任务、上传可校验的附件。测试运行端仅连接演练服务。
