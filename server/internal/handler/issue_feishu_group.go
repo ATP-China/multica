@@ -40,20 +40,24 @@ func feishuTenantBindingErrorCode(err error) string {
 	return "feishu_binding_unavailable"
 }
 
-func (h *Handler) issueFeishuGroupInstallation(ctx context.Context, workspaceID pgtype.UUID) (lark.Installation, bool) {
-	id := issueFeishuGroupInstallationID()
-	tenant := os.Getenv("OIDC_FEISHU_TENANT_KEY")
-	if !id.Valid || tenant == "" || h.LarkInstallations == nil || h.LarkAPIClient == nil || !feishuLoginConfigured() {
+func (h *Handler) ATPFeishuConfigured() bool {
+	return issueFeishuGroupInstallationID().Valid && h.LarkInstallations != nil &&
+		h.LarkAPIClient != nil && feishuLoginConfigured()
+}
+
+// ATPFeishuInstallation only resolves the configured app for its own workspace and login tenant.
+func (h *Handler) ATPFeishuInstallation(ctx context.Context, workspaceID pgtype.UUID) (lark.Installation, bool) {
+	if !h.ATPFeishuConfigured() {
 		return lark.Installation{}, false
 	}
 	inst, err := lark.NewChannelStore(h.Queries).GetLarkInstallationInWorkspace(ctx, lark.GetInstallationInWorkspaceParams{
-		ID: id, WorkspaceID: workspaceID,
+		ID: issueFeishuGroupInstallationID(), WorkspaceID: workspaceID,
 	})
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		slog.Warn("Could not load the Feishu issue group installation", "workspace_id", uuidToString(workspaceID), "err", err)
+		slog.Warn("Could not load the ATP Feishu installation", "workspace_id", uuidToString(workspaceID), "err", err)
 	}
 	return inst, err == nil && inst.Status == string(lark.InstallationActive) &&
-		inst.TenantKey.Valid && inst.TenantKey.String == tenant && lark.RegionOrDefault(inst.Region) == lark.RegionFeishu
+		inst.TenantKey.Valid && inst.TenantKey.String == os.Getenv("OIDC_FEISHU_TENANT_KEY") && lark.RegionOrDefault(inst.Region) == lark.RegionFeishu
 }
 
 type issueFeishuGroupResponse struct {
@@ -87,7 +91,7 @@ func (h *Handler) CreateIssueFeishuGroup(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	ctx := r.Context()
-	inst, enabled := h.issueFeishuGroupInstallation(ctx, issue.WorkspaceID)
+	inst, enabled := h.ATPFeishuInstallation(ctx, issue.WorkspaceID)
 	creator, supportsGroups := h.LarkAPIClient.(lark.IssueGroupCreator)
 	if !enabled || !supportsGroups {
 		writeFeatureDisabled(w, "feishu_group_not_configured", "Feishu issue groups are not configured in this workspace")
@@ -197,7 +201,7 @@ func (h *Handler) feishuIssueGroupInvitees(ctx context.Context, issue db.Issue, 
 			ids = append(ids, sub.UserID)
 		}
 	}
-	candidates, err := h.Queries.ListFeishuIssueGroupCandidates(ctx, db.ListFeishuIssueGroupCandidatesParams{
+	candidates, err := h.Queries.ListFeishuWorkspaceMembers(ctx, db.ListFeishuWorkspaceMembersParams{
 		WorkspaceID: issue.WorkspaceID, TenantKey: tenant, UserIds: ids,
 	})
 	if err != nil {

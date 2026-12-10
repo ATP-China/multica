@@ -9,7 +9,7 @@ SET feishu_user_id = EXCLUDED.feishu_user_id
 WHERE feishu_tenant_user_binding.feishu_user_id = EXCLUDED.feishu_user_id
 RETURNING feishu_user_id;
 
--- name: ListFeishuIssueGroupCandidates :many
+-- name: ListFeishuWorkspaceMembers :many
 SELECT sqlc.embed(m), u.name, COALESCE(b.feishu_user_id, '')::text AS feishu_user_id
 FROM member m
 JOIN "user" u ON u.id = m.user_id AND u.deleted_at IS NULL
