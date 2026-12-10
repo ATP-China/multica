@@ -36,7 +36,7 @@ func (q *Queries) BindFeishuTenantUser(ctx context.Context, arg BindFeishuTenant
 	return feishu_user_id, err
 }
 
-const listFeishuIssueGroupCandidates = `-- name: ListFeishuIssueGroupCandidates :many
+const listFeishuWorkspaceMembers = `-- name: ListFeishuWorkspaceMembers :many
 SELECT m.id, m.workspace_id, m.user_id, m.role, m.created_at, m.pinned_at, u.name, COALESCE(b.feishu_user_id, '')::text AS feishu_user_id
 FROM member m
 JOIN "user" u ON u.id = m.user_id AND u.deleted_at IS NULL
@@ -45,27 +45,27 @@ WHERE m.workspace_id = $2 AND m.user_id = ANY($3::uuid[])
   AND m.role IN ('owner', 'admin', 'member', 'guest')
 `
 
-type ListFeishuIssueGroupCandidatesParams struct {
+type ListFeishuWorkspaceMembersParams struct {
 	TenantKey   string        `json:"tenant_key"`
 	WorkspaceID pgtype.UUID   `json:"workspace_id"`
 	UserIds     []pgtype.UUID `json:"user_ids"`
 }
 
-type ListFeishuIssueGroupCandidatesRow struct {
+type ListFeishuWorkspaceMembersRow struct {
 	Member       Member `json:"member"`
 	Name         string `json:"name"`
 	FeishuUserID string `json:"feishu_user_id"`
 }
 
-func (q *Queries) ListFeishuIssueGroupCandidates(ctx context.Context, arg ListFeishuIssueGroupCandidatesParams) ([]ListFeishuIssueGroupCandidatesRow, error) {
-	rows, err := q.db.Query(ctx, listFeishuIssueGroupCandidates, arg.TenantKey, arg.WorkspaceID, arg.UserIds)
+func (q *Queries) ListFeishuWorkspaceMembers(ctx context.Context, arg ListFeishuWorkspaceMembersParams) ([]ListFeishuWorkspaceMembersRow, error) {
+	rows, err := q.db.Query(ctx, listFeishuWorkspaceMembers, arg.TenantKey, arg.WorkspaceID, arg.UserIds)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListFeishuIssueGroupCandidatesRow{}
+	items := []ListFeishuWorkspaceMembersRow{}
 	for rows.Next() {
-		var i ListFeishuIssueGroupCandidatesRow
+		var i ListFeishuWorkspaceMembersRow
 		if err := rows.Scan(
 			&i.Member.ID,
 			&i.Member.WorkspaceID,

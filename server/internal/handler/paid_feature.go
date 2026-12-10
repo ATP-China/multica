@@ -166,6 +166,6 @@ func (h *Handler) GetWorkspaceFeatures(w http.ResponseWriter, r *http.Request) {
 		resp.Features[string(feature)] = WorkspaceFeatureState{State: state}
 	}
 	resp.Limits.DashboardHistoryDays = h.dashboardHistoryLimitForClient(r.Context(), wsID)
-	_, resp.FeishuIssueGroups = h.issueFeishuGroupInstallation(r.Context(), workspaceID)
+	_, resp.FeishuIssueGroups = h.ATPFeishuInstallation(r.Context(), workspaceID)
 	writeJSON(w, http.StatusOK, resp)
 }

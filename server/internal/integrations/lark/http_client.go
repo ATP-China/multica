@@ -375,14 +375,14 @@ func (c *httpAPIClient) SendInteractiveCard(ctx context.Context, p SendCardParam
 	return resp.Data.MessageID, nil
 }
 
-// SendTextMessage posts a plain text IM message into a Lark chat.
+// SendTextMessage posts a plain text IM message to a chat or a tenant user.
 // This is the Patcher's primary outbound for agent chat replies —
 // using a normal text bubble instead of an interactive card makes
 // free-form replies feel like a native Lark conversation. The
 // content envelope Lark expects is a JSON-encoded `{"text": "..."}`
 // blob; we encode it here so callers pass raw text.
 func (c *httpAPIClient) SendTextMessage(ctx context.Context, p SendTextParams) (string, error) {
-	if p.ChatID == "" {
+	if p.ChatID == "" && p.UserID == "" {
 		return "", errors.New("lark http client: missing chat_id")
 	}
 	if p.Text == "" {
@@ -395,7 +395,21 @@ func (c *httpAPIClient) SendTextMessage(ctx context.Context, p SendTextParams) (
 	if err != nil {
 		return "", fmt.Errorf("lark http client: encode text content: %w", err)
 	}
-	path, body := outboundMessageRequest(p.ChatID, "text", string(contentBytes), p.ReplyTarget)
+	var path string
+	var body map[string]any
+	if p.UserID != "" {
+		path = "/open-apis/im/v1/messages?receive_id_type=user_id"
+		body = map[string]any{
+			"receive_id": p.UserID,
+			"msg_type":   "text",
+			"content":    string(contentBytes),
+		}
+		if p.MessageUUID != "" {
+			body["uuid"] = p.MessageUUID
+		}
+	} else {
+		path, body = outboundMessageRequest(p.ChatID, "text", string(contentBytes), p.ReplyTarget)
+	}
 	var resp struct {
 		Code int    `json:"code"`
 		Msg  string `json:"msg"`

@@ -290,6 +290,8 @@ type RouterOptions struct {
 	DaemonHub    *daemonws.Hub
 	DaemonWakeup service.TaskWakeupNotifier
 	FeatureFlags *featureflag.Service
+	// FeishuInboxContext enables Inbox forwarding for the lifetime of the context.
+	FeishuInboxContext context.Context
 	// HeartbeatScheduler, when non-nil, replaces the default synchronous
 	// passthrough scheduler on the constructed Handler. main.go injects a
 	// BatchedHeartbeatScheduler here so the caller can also drive Run/Stop;
@@ -714,6 +716,13 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					h.DeclareChannelFileDelivery(string(channel.TypeFeishu))
 				}
 				patcher.Register(bus)
+				if opts.FeishuInboxContext != nil {
+					if h.ATPFeishuConfigured() {
+						lark.RegisterInboxNotifications(opts.FeishuInboxContext, bus, queries, h.ATPFeishuInstallation, installSvc, larkClient.SendTextMessage, appURLFromEnv())
+					} else {
+						slog.Warn("feishu inbox notifications disabled: ATP Feishu app or login is not configured")
+					}
+				}
 
 				// Typing indicator: shows a "processing" reaction on the user's
 				// message while the agent is working. Terminal cleanup has its own

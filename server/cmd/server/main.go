@@ -707,6 +707,12 @@ func main() {
 	// before the router starts serving, like the access allowlist above.
 	auth.SetAccountStates(auth.NewAccountStates(storeRedis, accountDeletedLookup(queries)))
 
+	sweepCtx, sweepCancel := context.WithCancel(context.Background())
+	defer sweepCancel()
+	var feishuInboxContext context.Context
+	if envBool("MULTICA_FEISHU_INBOX_NOTIFICATIONS", false) {
+		feishuInboxContext = sweepCtx
+	}
 	r, h := NewRouterWithOptions(pool, hub, bus, analyticsClient, storeRedis, RouterOptions{
 		AgentSecrets:        agentSecrets,
 		InboxReadMetrics:    inboxReadMetrics,
@@ -720,6 +726,7 @@ func main() {
 		WecomSenders:        wecomSenders,
 		WecomRelayOutbound:  wecomRelayOutbound,
 		FeatureFlags:        flags,
+		FeishuInboxContext:  feishuInboxContext,
 		HeartbeatScheduler:  heartbeatScheduler,
 		LLMMaxRetries:       llmMaxRetries,
 		LLMDisableThinking:  llmDisableThinking,
@@ -754,7 +761,6 @@ func main() {
 	}
 
 	// Start background workers.
-	sweepCtx, sweepCancel := context.WithCancel(context.Background())
 	autopilotCtx, autopilotCancel := context.WithCancel(context.Background())
 	telemetryWorker := selfhosttelemetry.New(pool, version, telemetryConfig, slog.Default())
 	// Reuse the router's services here. In particular, the router wires the
