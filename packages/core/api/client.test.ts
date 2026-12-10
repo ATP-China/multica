@@ -12,6 +12,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("ApiClient Feishu issue groups", () => {
+  it("returns a confirmed group and rejects responses without a Feishu chat ID", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ chat_id: "oc_group", skipped: ["Alex"] }), { status: 201 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ chat_id: "invalid", skipped: [] }), { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new ApiClient("https://api.example.test");
+
+    await expect(client.createIssueFeishuGroup("issue-1")).resolves.toEqual({ chat_id: "oc_group", skipped: ["Alex"] });
+    expect(fetchMock).toHaveBeenCalledWith("https://api.example.test/api/issues/issue-1/feishu-group", expect.objectContaining({ method: "POST" }));
+    await expect(client.createIssueFeishuGroup("issue-1")).rejects.toMatchObject({ body: { code: "feishu_group_unconfirmed" } });
+  });
+});
+
 describe("ApiClient status reorder", () => {
   it("opts into built-in ordering and tolerates malformed responses", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ statuses: "invalid" }), {

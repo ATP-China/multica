@@ -36,6 +36,13 @@ var feishuBrowser = regexp.MustCompile(`\bLark/\d`)
 type feishuLoginConfig struct {
 	appID, appSecret, tenantKey string
 	key                         *ecdsa.PrivateKey
+	bindTenant                  bool
+}
+
+type feishuVerifiedUser struct {
+	OpenID    string `json:"open_id"`
+	TenantKey string `json:"tenant_key"`
+	UserID    string `json:"user_id"`
 }
 
 func feishuLoginConfigured() bool {
@@ -58,7 +65,7 @@ func loadFeishuLoginConfig() (feishuLoginConfig, error) {
 	}
 	return feishuLoginConfig{
 		appID: os.Getenv("OIDC_FEISHU_APP_ID"), appSecret: os.Getenv("OIDC_FEISHU_APP_SECRET"),
-		tenantKey: os.Getenv("OIDC_FEISHU_TENANT_KEY"), key: key,
+		tenantKey: os.Getenv("OIDC_FEISHU_TENANT_KEY"), key: key, bindTenant: issueFeishuGroupInstallationID().Valid,
 	}, nil
 }
 
@@ -82,10 +89,13 @@ func (h *Handler) OIDCFeishuPage(w http.ResponseWriter, r *http.Request) {
 		oidcRedirectError(w, r, "/login", "invalid_state", "invalid Feishu login state")
 		return
 	}
-	data := struct{ Nonce, AppID, State, Callback, Fallback, SDK, SDKDigest string }{
+	data := struct {
+		Nonce, AppID, State, Callback, Fallback, SDK, SDKDigest string
+		BindTenant                                              bool
+	}{
 		Nonce: oauth2.GenerateVerifier(), AppID: os.Getenv("OIDC_FEISHU_APP_ID"), State: flow.State,
 		Callback: feishuLoginPath, Fallback: oidcErrorLocation(flow.ReturnTo, "login_failed"),
-		SDK: feishuSDKURL, SDKDigest: feishuSDKDigest,
+		SDK: feishuSDKURL, SDKDigest: feishuSDKDigest, BindTenant: issueFeishuGroupInstallationID().Valid,
 	}
 	var page bytes.Buffer
 	if err := feishuAuthorizePage.Execute(&page, data); err != nil {
@@ -125,7 +135,7 @@ sdk.onload = () => {
   window.h5sdk.ready(() => {
     if (finished || !window.tt?.requestAccess) return fallback();
     window.tt.requestAccess({
-      appID: {{.AppID}}, scopeList: [], state,
+      appID: {{.AppID}}, scopeList: [{{if .BindTenant}}"contact:user.employee_id:readonly"{{end}}], state,
       success(response) {
         if (finished) return;
         if (response?.state !== state || typeof response.code !== "string" || !response.code) return fallback();
@@ -184,32 +194,42 @@ func (h *Handler) OIDCFeishuCallback(w http.ResponseWriter, r *http.Request) {
 }
 
 func (cfg oidcConfig) feishuIdentity(ctx context.Context, feishu feishuLoginConfig, code string, r *http.Request) (oidcProfile, *oidcFailure) {
-	openID, ok := feishu.verifiedOpenID(ctx, oidcHTTPClient, code)
+	user, ok := feishu.verifiedUser(ctx, oidcHTTPClient, code)
 	if !ok {
 		return oidcProfile{}, &oidcFailure{"login_failed", "Feishu did not verify the user in the configured tenant"}
+	}
+	if feishu.bindTenant && user.UserID == "" {
+		return oidcProfile{}, &oidcFailure{"feishu_binding_unavailable", "Feishu did not supply the tenant user ID"}
 	}
 	provider, err := discoverOIDC(ctx, cfg.issuer)
 	if err != nil {
 		return oidcProfile{}, &oidcFailure{"login_failed", err.Error()}
 	}
-	token, err := cfg.feishuKeycloakToken(ctx, provider.Endpoint().TokenURL, feishu.key, openID)
+	token, err := cfg.feishuKeycloakToken(ctx, provider.Endpoint().TokenURL, feishu.key, user.OpenID)
 	if err != nil {
 		return oidcProfile{}, &oidcFailure{"login_failed", err.Error()}
 	}
-	return cfg.oidcTokenIdentity(ctx, provider, token, "", r)
+	profile, failure := cfg.oidcTokenIdentity(ctx, provider, token, "", r)
+	if failure == nil && feishu.bindTenant {
+		if profile.Verified == nil || !*profile.Verified {
+			return oidcProfile{}, &oidcFailure{"email_unverified", "provider did not verify the email for the Feishu binding"}
+		}
+		profile.feishuUser = &user
+	}
+	return profile, failure
 }
 
-func (cfg feishuLoginConfig) verifiedOpenID(ctx context.Context, client *http.Client, code string) (string, bool) {
+func (cfg feishuLoginConfig) verifiedUser(ctx context.Context, client *http.Client, code string) (feishuVerifiedUser, bool) {
 	payload, err := json.Marshal(map[string]string{
 		"grant_type": "authorization_code", "code": code,
 		"client_id": cfg.appID, "client_secret": cfg.appSecret,
 	})
 	if err != nil {
-		return "", false
+		return feishuVerifiedUser{}, false
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, feishuTokenURL, bytes.NewReader(payload))
 	if err != nil {
-		return "", false
+		return feishuVerifiedUser{}, false
 	}
 	request.Header.Set("Content-Type", "application/json")
 	var token struct {
@@ -219,23 +239,20 @@ func (cfg feishuLoginConfig) verifiedOpenID(ctx context.Context, client *http.Cl
 	}
 	if !readIdentityResponse(client, request, &token) || token.Code == nil || *token.Code != 0 ||
 		token.AccessToken == "" || !strings.EqualFold(token.TokenType, "Bearer") {
-		return "", false
+		return feishuVerifiedUser{}, false
 	}
 	request, err = http.NewRequestWithContext(ctx, http.MethodGet, feishuUserInfoURL, nil)
 	if err != nil {
-		return "", false
+		return feishuVerifiedUser{}, false
 	}
 	request.Header.Set("Authorization", "Bearer "+token.AccessToken)
 	var user struct {
-		Code *int `json:"code"`
-		Data struct {
-			OpenID    string `json:"open_id"`
-			TenantKey string `json:"tenant_key"`
-		} `json:"data"`
+		Code *int               `json:"code"`
+		Data feishuVerifiedUser `json:"data"`
 	}
 	ok := readIdentityResponse(client, request, &user) && user.Code != nil && *user.Code == 0 &&
 		user.Data.OpenID != "" && user.Data.TenantKey == cfg.tenantKey
-	return user.Data.OpenID, ok
+	return user.Data, ok
 }
 
 func (cfg oidcConfig) feishuKeycloakToken(ctx context.Context, tokenURL string, key *ecdsa.PrivateKey, openID string) (*oauth2.Token, error) {

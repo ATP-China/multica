@@ -1,4 +1,17 @@
 {
+  "feishu_group": {
+    "subscribe_issue": "訂閱",
+    "subscribed": "已訂閱",
+    "create": "建立飛書群組",
+    "creating": "正在建立飛書群組…",
+    "open": "開啟飛書群組",
+    "check": "確認飛書群組",
+    "skipped": "以下成員未加入：{{names}}。請他們先透過飛書登入。",
+    "no_bound_members": "請至少一位有權限的參與者先透過飛書登入。",
+    "unconfirmed": "請先在飛書確認群組是否已建立。若已建立，請聯絡管理員恢復關聯。",
+    "invite_limit": "飛書建立群組時最多可邀請 50 人。",
+    "failed": "無法建立飛書群組。請重試或聯絡管理員。"
+  },
   "web": {
     "open_in_desktop": "在桌面版開啟"
   },

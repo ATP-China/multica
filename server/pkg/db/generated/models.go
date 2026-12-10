@@ -1057,6 +1057,12 @@ type Feedback struct {
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 }
 
+type FeishuTenantUserBinding struct {
+	MulticaUserID pgtype.UUID `json:"multica_user_id"`
+	TenantKey     string      `json:"tenant_key"`
+	FeishuUserID  string      `json:"feishu_user_id"`
+}
+
 type GithubInstallation struct {
 	ID               pgtype.UUID        `json:"id"`
 	WorkspaceID      pgtype.UUID        `json:"workspace_id"`

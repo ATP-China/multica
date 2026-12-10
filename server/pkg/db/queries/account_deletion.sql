@@ -221,6 +221,8 @@ ORDER BY created_at ASC;
 -- as the account until the cleanup reaches its workspaces.
 WITH lark AS (
     DELETE FROM lark_user_binding AS lb WHERE lb.multica_user_id = sqlc.arg(user_id)::uuid
+), feishu AS (
+    DELETE FROM feishu_tenant_user_binding WHERE multica_user_id = sqlc.arg(user_id)::uuid
 )
 DELETE FROM channel_user_binding AS cb WHERE cb.multica_user_id = sqlc.arg(user_id)::uuid;
 

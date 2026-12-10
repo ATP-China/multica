@@ -275,6 +275,16 @@ func (h *Handler) finishOIDCLogin(w http.ResponseWriter, r *http.Request, profil
 		fail(oidcAccountError(err), fmt.Sprintf("user lookup or creation failed (%T)", err))
 		return
 	}
+	if profile.feishuUser != nil {
+		if _, err := h.Queries.BindFeishuTenantUser(r.Context(), db.BindFeishuTenantUserParams{
+			MulticaUserID: user.ID,
+			TenantKey:     profile.feishuUser.TenantKey,
+			FeishuUserID:  profile.feishuUser.UserID,
+		}); err != nil {
+			fail(feishuTenantBindingErrorCode(err), fmt.Sprintf("Feishu tenant binding failed (%T)", err))
+			return
+		}
+	}
 	if isNew {
 		evt := analytics.Signup(uuidToString(user.ID), user.Email, signupSourceFromRequest(r))
 		evt.Properties["auth_method"] = "oidc"
@@ -327,11 +337,12 @@ func oidcAccountError(err error) string {
 }
 
 type oidcProfile struct {
-	Email    string `json:"email"`
-	Verified *bool  `json:"email_verified"`
-	Name     string `json:"name"`
-	Picture  string `json:"picture"`
-	groups   []string
+	Email      string `json:"email"`
+	Verified   *bool  `json:"email_verified"`
+	Name       string `json:"name"`
+	Picture    string `json:"picture"`
+	groups     []string
+	feishuUser *feishuVerifiedUser
 }
 
 type oidcFailure struct{ code, reason string }

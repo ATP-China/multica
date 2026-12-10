@@ -127,3 +127,11 @@ tar -czf "$backup/uploads.tgz" -C "$UPLOADS_DIR" .
 restored_uploads=$(mktemp -d "$RESTORE_PARENT/uploads-XXXXXXXX")
 tar -xzf "$backup/uploads.tgz" -C "$restored_uploads"
 ```
+
+## 启用事项飞书群
+
+1. 在隔离环境确认飞书工作台登录应用能返回 `user_id`。为登录应用启用「获取用户 user ID」权限 `contact:user.employee_id:readonly`。
+2. 在同一飞书租户选用一个已安装到目标工作区的企业自建飞书 Bot。确认它具备「创建群」权限 `im:chat:create`、读取 `user_id` 及发送群消息的权限。将安装记录的 UUID 设置为后端的 `ATP_FEISHU_GROUP_INSTALLATION_ID`。后端用 `OIDC_FEISHU_TENANT_KEY` 校验两边的租户。
+3. 用两个测试账号从飞书工作台登录，再在事项右栏点击**创建飞书群**。核对群成员和事项链接。用一个仍未通过飞书登录的订阅者验证跳过提示。再次点击**打开飞书群**，核对打开的是同一个群。
+
+若页面显示**核对飞书群**，管理员先按事项编号核对飞书群和后端日志。确认群已创建后，把该事项 `metadata` 中的 `atp.feishu_group` 从 `pending` 修复为核实过的 `chat_id`。确认未创建后，才清除该占位。数据修复时同时递增该事项的 `revision`，然后刷新事项验证。

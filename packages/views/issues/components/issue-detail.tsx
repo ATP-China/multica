@@ -198,6 +198,7 @@ import {
 import { useIssueTimeline } from "../hooks/use-issue-timeline";
 import { useIssueReactions } from "../hooks/use-issue-reactions";
 import { useIssueSubscribers } from "../hooks/use-issue-subscribers";
+import { IssueFeishuGroupButton, issueFeishuGroupKey } from "./issue-feishu-group-button";
 import { useMarkIssueReadWhileViewing } from "../hooks/use-mark-issue-read-while-viewing";
 import { useMarkIssueInboxReadWhileViewing } from "../hooks/use-mark-issue-inbox-read-while-viewing";
 import { ReactionBar } from "@multica/ui/components/common/reaction-bar";
@@ -3615,23 +3616,33 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     apps: <IssueAppsSection issueId={id} />,
     // Execution summary owns its query, realtime updates and disclosure.
     execution_log: <ExecutionLogSection key={id} issueId={id} identifier={issue.identifier} issueTitle={issue.title} hasChildren={childIssues.length > 0} />,
-    metadata: <MetadataSection metadata={issue.metadata ?? {}} />,
+    metadata: <MetadataSection metadata={Object.fromEntries(Object.entries(issue.metadata ?? {}).filter(([key]) => key !== issueFeishuGroupKey))} />,
   };
 
   const sidebarContent = landingChromeHeld ? (
     <IssueSidebarSkeletonRows className="p-2" />
   ) : (
-    <IssueSidebarSections
-      sections={sidebarSections}
-      available={ISSUE_SIDEBAR_SECTIONS.filter(
-        (section) =>
-          guest
-            ? GUEST_SIDEBAR_SECTIONS.has(section)
-            : (section !== "pull_requests" || githubSettings.prSidebar) && (section !== "plugins" || pluginsEnabled),
-      )}
-      addRow={<IssueSidebarAddRow items={sidebarAddables.filter((item) => item !== sidebarReveal)} onPick={setSidebarReveal} issue={issue} />}
-      footer={guest ? undefined : <IssueSidebarFooter issue={issue} />}
-    />
+    <>
+      <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
+        {subscriptionKnown && user?.id && (
+          <Button size="sm" variant={isSubscribed ? "secondary" : "outline"} aria-pressed={isSubscribed} disabled={togglePending} onClick={handleToggleSubscribe}>
+            {isSubscribed ? t(($) => $.feishu_group.subscribed) : t(($) => $.feishu_group.subscribe_issue)}
+          </Button>
+        )}
+        <IssueFeishuGroupButton issue={issue} wsId={wsId} guest={guest} />
+      </div>
+      <IssueSidebarSections
+        sections={sidebarSections}
+        available={ISSUE_SIDEBAR_SECTIONS.filter(
+          (section) =>
+            guest
+              ? GUEST_SIDEBAR_SECTIONS.has(section)
+              : (section !== "pull_requests" || githubSettings.prSidebar) && (section !== "plugins" || pluginsEnabled),
+        )}
+        addRow={<IssueSidebarAddRow items={sidebarAddables.filter((item) => item !== sidebarReveal)} onPick={setSidebarReveal} issue={issue} />}
+        footer={guest ? undefined : <IssueSidebarFooter issue={issue} />}
+      />
+    </>
   );
 
   // Row renderer for the virtualized timeline.

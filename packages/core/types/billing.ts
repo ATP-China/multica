@@ -567,6 +567,7 @@ export type WorkspaceFeatureState = "available" | "locked";
 
 export interface WorkspaceFeatures {
   features: Partial<Record<PaidFeature, WorkspaceFeatureState>>;
+  feishuIssueGroups?: true;
   /**
    * Numeric plan limits the server applies. The API client always fills it;
    * optional so hand-built values (tests, older caches) need not.

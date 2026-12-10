@@ -455,6 +455,7 @@ import {
   SquadBriefsResponseSchema,
   EMPTY_SQUAD_BRIEFS,
   SubscribersListSchema,
+  IssueFeishuGroupSchema,
   TaskMessageListSchema,
   TaskContextReceiptResponseSchema,
   TaskTranscriptPurgeSchema,
@@ -2373,6 +2374,17 @@ export class ApiClient {
       method: "DELETE",
       body: JSON.stringify({ emoji }),
     });
+  }
+
+  async createIssueFeishuGroup(issueId: string) {
+    const raw = await this.fetch<unknown>(`/api/issues/${issueId}/feishu-group`, { method: "POST" });
+    const group = parseWithFallback<ReturnType<typeof IssueFeishuGroupSchema.parse> | null>(raw, IssueFeishuGroupSchema, null, {
+      endpoint: "POST /api/issues/:id/feishu-group",
+    });
+    if (group === null) {
+      throw new ApiError("Feishu group creation could not be confirmed", 502, "Bad Gateway", { code: "feishu_group_unconfirmed" });
+    }
+    return group;
   }
 
   // Subscribers

@@ -1,4 +1,17 @@
 {
+  "feishu_group": {
+    "subscribe_issue": "订阅",
+    "subscribed": "已订阅",
+    "create": "创建飞书群",
+    "creating": "正在创建飞书群…",
+    "open": "打开飞书群",
+    "check": "核对飞书群",
+    "skipped": "以下成员未加入：{{names}}。请他们先通过飞书登录。",
+    "no_bound_members": "请至少一位有权限的参与者先通过飞书登录。",
+    "unconfirmed": "请先在飞书核对群是否已创建。若已创建，请联系管理员恢复关联。",
+    "invite_limit": "飞书建群时最多可邀请 50 人。",
+    "failed": "无法创建飞书群。请重试或联系管理员。"
+  },
   "web": {
     "open_in_desktop": "在桌面端打开"
   },

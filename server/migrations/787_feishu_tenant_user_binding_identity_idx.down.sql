@@ -1,0 +1,1 @@
+DROP INDEX CONCURRENTLY uq_feishu_tenant_user_binding_identity;
