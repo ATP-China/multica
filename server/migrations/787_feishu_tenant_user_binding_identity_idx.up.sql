@@ -1,1 +1,0 @@
-CREATE UNIQUE INDEX CONCURRENTLY uq_feishu_tenant_user_binding_identity ON feishu_tenant_user_binding (tenant_key, feishu_user_id);
